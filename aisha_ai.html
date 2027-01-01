@@ -1,0 +1,2606 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#d96b7e" />
+  <meta name="description" content="AISHA AI – अशोक जी की अपनी Offline-First Personal AI Assistant (Voice, Notes, Reminders, Expenses, Hindi-English Dictionary)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="AISHA AI" />
+  <link id="appFavicon" rel="icon" type="image/jpeg" />
+  <link id="appTouchIcon" rel="apple-touch-icon" />
+  <title>AISHA AI – अशोक जी की अपनी Personal AI Assistant</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --aisha-rose: #d96b7e;
+      --aisha-rose-soft: rgba(217, 107, 126, 0.14);
+      --aisha-rose-ring: rgba(217, 107, 126, 0.38);
+      --aisha-warm: #e69b6c;
+      --aisha-warm-soft: rgba(230, 155, 108, 0.15);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
+
+    @keyframes aisha-breathe {
+      0%, 100% { transform: scale(1); opacity: 0.55; }
+      50% { transform: scale(1.10); opacity: 0.9; }
+    }
+    @keyframes aisha-pulse-ring {
+      0% { transform: scale(0.96); opacity: 0.85; }
+      100% { transform: scale(1.38); opacity: 0; }
+    }
+    @keyframes aisha-wave {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-enter { animation: fadeSlideUp 0.24s ease-out both; }
+
+    .avatar-aura {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .avatar-aura::before,
+    .avatar-aura::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      pointer-events: none;
+      transition: all 0.3s ease;
+    }
+    .avatar-aura.state-idle::before {
+      border-color: var(--aisha-rose-ring);
+      animation: aisha-breathe 3.8s ease-in-out infinite;
+    }
+    .avatar-aura.state-wake::before {
+      border-color: var(--aisha-warm);
+      animation: aisha-breathe 2.0s ease-in-out infinite;
+    }
+    .avatar-aura.state-listening::before {
+      border-color: var(--aisha-rose);
+      animation: aisha-pulse-ring 1.3s ease-out infinite;
+    }
+    .avatar-aura.state-listening::after {
+      border-color: var(--aisha-warm);
+      animation: aisha-pulse-ring 1.3s ease-out 0.65s infinite;
+    }
+    .avatar-aura.state-speaking::before {
+      border-color: var(--success);
+      animation: aisha-pulse-ring 1.1s ease-out infinite;
+    }
+
+    .wave-bar {
+      width: 3px;
+      height: 16px;
+      border-radius: 99px;
+      background: var(--aisha-rose);
+      transform-origin: center;
+      animation: aisha-wave 0.9s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; height: 22px; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; height: 14px; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; height: 20px; }
+    .wave-bar:nth-child(5) { animation-delay: 0.2s; height: 12px; }
+
+    .btn-aisha {
+      background: linear-gradient(135deg, #d96b7e 0%, #c9586d 100%);
+      color: #ffffff;
+    }
+    .btn-aisha:hover { filter: brightness(1.06); }
+    .btn-aisha:active { transform: scale(0.98); }
+
+    .bubble-aisha {
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .bubble-user {
+      background: var(--aisha-rose-soft);
+      border: 1px solid var(--aisha-rose-ring);
+    }
+
+    .nav-active {
+      background: var(--aisha-rose-soft);
+      color: var(--foreground);
+      font-weight: 600;
+      box-shadow: inset 3px 0 0 var(--aisha-rose);
+    }
+    @media (max-width: 767px) {
+      .nav-active {
+        box-shadow: inset 0 -2px 0 var(--aisha-rose);
+      }
+    }
+
+    .tab-strip::-webkit-scrollbar { display: none; }
+    .tab-strip { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .toast-banner { animation: fadeSlideUp 0.25s ease-out; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app" class="min-h-screen md:h-screen md:overflow-hidden flex flex-col md:flex-row">
+
+    <!-- Desktop Sidebar -->
+    <aside class="hidden md:flex md:w-64 lg:w-72 shrink-0 flex-col bg-[var(--sidebar)] border-r border-[var(--border)] select-none">
+      <div class="p-4 pb-3.5 border-b border-[var(--card-border)] flex flex-col items-center text-center">
+        <div id="sidebarAura" class="avatar-aura state-idle mb-2.5">
+          <img
+            id="sidebarAvatar"
+            class="aisha-avatar-img w-18 h-18 w-[72px] h-[72px] rounded-full object-cover object-top border-2 border-[var(--card)] shadow-md"
+            alt="Aisha AI Avatar"
+          />
+        </div>
+        <h1 class="text-lg font-bold tracking-tight flex items-center gap-1.5">
+          <span>AISHA AI</span>
+          <span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background: var(--aisha-rose-soft); color: #d96b7e;">v2.0</span>
+        </h1>
+        <p id="sidebarGreeting" class="text-xs text-[var(--muted-foreground)] mt-0.5">अशोक जी की अपनी साथी</p>
+
+        <div class="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
+          <button onclick="switchTab('settings')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--card)] hover:border-[var(--muted-foreground)] transition cursor-pointer">
+            <span id="brainDot" class="w-2 h-2 rounded-full" style="background: var(--success);"></span>
+            <span id="brainLabel">Offline Brain</span>
+          </button>
+          <button id="sidebarWakeBtn" onclick="toggleWakeWord()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--card)] hover:border-[var(--muted-foreground)] transition cursor-pointer" title="'आइशा' या 'Hey Aisha' बोलकर जगाएँ">
+            <span>🔔</span>
+            <span id="sidebarWakeText">Wake: बंद</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="flex-1 p-2.5 space-y-1 overflow-y-auto" aria-label="Primary navigation">
+        <button data-tab="chat" onclick="switchTab('chat')" class="nav-btn nav-active w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition text-left cursor-pointer">
+          <span class="text-base leading-none">💬</span>
+          <span class="flex-1">बातचीत व आवाज़</span>
+        </button>
+        <button data-tab="notes" onclick="switchTab('notes')" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-[var(--muted-foreground)] hover:bg-[var(--card)] hover:text-[var(--foreground)] transition text-left cursor-pointer">
+          <span class="text-base leading-none">📝</span>
+          <span class="flex-1">नोट्स मैनेजर</span>
+          <span id="navNotesCount" class="text-xs px-1.5 py-0.5 rounded-md bg-[var(--card)] border border-[var(--card-border)] tabular-nums">0</span>
+        </button>
+        <button data-tab="reminders" onclick="switchTab('reminders')" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-[var(--muted-foreground)] hover:bg-[var(--card)] hover:text-[var(--foreground)] transition text-left cursor-pointer">
+          <span class="text-base leading-none">⏰</span>
+          <span class="flex-1">रिमाइंडर व अलार्म</span>
+          <span id="navRemCount" class="text-xs px-1.5 py-0.5 rounded-md bg-[var(--card)] border border-[var(--card-border)] tabular-nums">0</span>
+        </button>
+        <button data-tab="expenses" onclick="switchTab('expenses')" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-[var(--muted-foreground)] hover:bg-[var(--card)] hover:text-[var(--foreground)] transition text-left cursor-pointer">
+          <span class="text-base leading-none">💰</span>
+          <span class="flex-1">खर्च ट्रैकर</span>
+          <span id="navExpCount" class="text-xs px-1.5 py-0.5 rounded-md bg-[var(--card)] border border-[var(--card-border)] tabular-nums">₹0</span>
+        </button>
+        <button data-tab="dictionary" onclick="switchTab('dictionary')" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-[var(--muted-foreground)] hover:bg-[var(--card)] hover:text-[var(--foreground)] transition text-left cursor-pointer">
+          <span class="text-base leading-none">📚</span>
+          <span class="flex-1">हिंदी-अंग्रेज़ी शब्दकोश</span>
+          <span id="navDictCount" class="text-xs px-1.5 py-0.5 rounded-md bg-[var(--card)] border border-[var(--card-border)] tabular-nums">0</span>
+        </button>
+        <button data-tab="assistant" onclick="switchTab('assistant')" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-[var(--muted-foreground)] hover:bg-[var(--card)] hover:text-[var(--foreground)] transition text-left cursor-pointer">
+          <span class="text-base leading-none">✨</span>
+          <span class="flex-1">पर्सनल सहायक</span>
+          <span id="navTaskCount" class="text-xs px-1.5 py-0.5 rounded-md bg-[var(--card)] border border-[var(--card-border)] tabular-nums">0</span>
+        </button>
+        <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-[var(--muted-foreground)] hover:bg-[var(--card)] hover:text-[var(--foreground)] transition text-left cursor-pointer">
+          <span class="text-base leading-none">⚙️</span>
+          <span class="flex-1">सेटिंग्स व PWA</span>
+        </button>
+      </nav>
+
+      <!-- Install CTA (hidden until installable) -->
+      <div id="sidebarInstallBox" class="hidden px-3 pb-2">
+        <button onclick="installPWA()" class="btn-aisha w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm">
+          <span>📲</span><span>फ़ोन में ऐप इंस्टॉल करें</span>
+        </button>
+      </div>
+
+      <div class="p-3.5 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)] space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span>आवाज़ (Auto-Speak)</span>
+          <button id="sidebarSpeakToggle" onclick="toggleAutoSpeak()" class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">चालू</button>
+        </div>
+        <p class="text-xs leading-relaxed opacity-85">
+          Created with ❤️ for <strong class="owner-name-slot text-[var(--foreground)]">अशोक जी</strong>
+        </p>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Header -->
+    <header class="md:hidden sticky top-0 z-30 bg-[var(--card)] border-b border-[var(--border)]">
+      <div class="px-3 py-2 flex items-center gap-2">
+        <div id="mobileAura" class="avatar-aura state-idle shrink-0">
+          <img class="aisha-avatar-img w-9 h-9 rounded-full object-cover object-top border border-[var(--border)]" alt="Aisha AI" />
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-sm truncate">AISHA AI</span>
+            <span id="mobileBrainDot" class="w-2 h-2 rounded-full shrink-0" style="background: var(--success);"></span>
+            <span id="mobileBrainText" class="text-xs text-[var(--muted-foreground)] truncate">Offline</span>
+          </div>
+          <p id="mobileStatusText" class="text-xs text-[var(--muted-foreground)] truncate">अशोक जी के लिए तैयार हूँ</p>
+        </div>
+        <button id="mobileWakeBtn" onclick="toggleWakeWord()" title="Wake Word: 'आइशा' / 'Hey Aisha'" class="shrink-0 h-8 px-2 rounded-full border border-[var(--border)] bg-[var(--background)] text-xs flex items-center gap-1 cursor-pointer">🔔</button>
+        <button id="mobileSpeakBtn" onclick="toggleAutoSpeak()" title="आवाज़ चालू/बंद" class="shrink-0 w-8 h-8 rounded-full border border-[var(--border)] bg-[var(--background)] flex items-center justify-center text-sm cursor-pointer">🔊</button>
+      </div>
+      <nav class="tab-strip flex overflow-x-auto border-t border-[var(--card-border)] px-1" aria-label="Mobile tabs">
+        <button data-tab="chat" onclick="switchTab('chat')" class="nav-btn nav-active shrink-0 px-3 py-2 text-xs whitespace-nowrap transition cursor-pointer">💬 चैट</button>
+        <button data-tab="notes" onclick="switchTab('notes')" class="nav-btn shrink-0 px-3 py-2 text-xs text-[var(--muted-foreground)] whitespace-nowrap transition cursor-pointer">📝 नोट्स</button>
+        <button data-tab="reminders" onclick="switchTab('reminders')" class="nav-btn shrink-0 px-3 py-2 text-xs text-[var(--muted-foreground)] whitespace-nowrap transition cursor-pointer">⏰ अलार्म</button>
+        <button data-tab="expenses" onclick="switchTab('expenses')" class="nav-btn shrink-0 px-3 py-2 text-xs text-[var(--muted-foreground)] whitespace-nowrap transition cursor-pointer">💰 खर्च</button>
+        <button data-tab="dictionary" onclick="switchTab('dictionary')" class="nav-btn shrink-0 px-3 py-2 text-xs text-[var(--muted-foreground)] whitespace-nowrap transition cursor-pointer">📚 शब्दकोश</button>
+        <button data-tab="assistant" onclick="switchTab('assistant')" class="nav-btn shrink-0 px-3 py-2 text-xs text-[var(--muted-foreground)] whitespace-nowrap transition cursor-pointer">✨ सहायक</button>
+        <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn shrink-0 px-3 py-2 text-xs text-[var(--muted-foreground)] whitespace-nowrap transition cursor-pointer">⚙️ सेटिंग्स</button>
+      </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col min-w-0 md:overflow-hidden relative">
+
+      <!-- Install PWA Top Strip (mobile/desktop when supported) -->
+      <div id="pwaInstallBanner" class="hidden px-4 py-2 border-b border-[var(--border)] flex items-center justify-between gap-2 text-xs shrink-0" style="background: var(--aisha-warm-soft);">
+        <span class="truncate">📲 <strong>AISHA AI</strong> को Android फ़ोन की होम स्क्रीन पर ऐप की तरह इंस्टॉल करें!</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="installPWA()" class="btn-aisha px-2.5 py-1 rounded-lg font-semibold cursor-pointer">इंस्टॉल करें</button>
+          <button onclick="document.getElementById('pwaInstallBanner').classList.add('hidden')" class="px-1.5 py-1 text-[var(--muted-foreground)] cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <!-- Active Alarm Banner -->
+      <div id="alarmBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-24px)] max-w-md rounded-2xl border p-4 shadow-xl toast-banner" style="background: var(--card); border-color: var(--aisha-rose);">
+        <div class="flex items-start gap-3">
+          <img class="aisha-avatar-img w-12 h-12 rounded-full object-cover object-top shrink-0 border-2" style="border-color: var(--aisha-rose);" alt="Aisha" />
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold" style="color: #d96b7e;">⏰ रिमाइंडर अलार्म!</p>
+            <p id="alarmTitle" class="font-bold text-sm mt-0.5 break-words"></p>
+            <p id="alarmSub" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button onclick="snoozeAlarm()" class="px-3 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer">5 मिनट बाद</button>
+              <button onclick="dismissAlarm()" class="btn-aisha px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">ठीक है, आइशा</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div id="toast" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full text-xs font-medium shadow-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] toast-banner max-w-[92vw] text-center"></div>
+
+      <!-- =========================================================
+           TAB 1: CHAT & VOICE (+ WAKE WORD)
+           ========================================================= -->
+      <section id="tab-chat" class="tab-panel flex-1 flex flex-col min-h-0">
+        <div class="hidden md:flex items-center justify-between px-6 py-3 border-b border-[var(--card-border)] bg-[var(--card)] shrink-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h2 class="font-semibold text-sm">आइशा से बातचीत</h2>
+              <span id="voiceStatePill" class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--card-border)] text-[var(--muted-foreground)]">सुनने व बोलने के लिए तैयार</span>
+            </div>
+            <p id="desktopTimeGreeting" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <select id="chatLangSelect" onchange="updateLang(this.value)" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+              <option value="hinglish">हिंदी + Hinglish</option>
+              <option value="hindi">शुद्ध हिंदी</option>
+              <option value="english">English</option>
+            </select>
+            <button id="wakeWordBtn" onclick="toggleWakeWord()" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--muted-foreground)] transition cursor-pointer" title="'आइशा' या 'Hey Aisha' बोलकर बिना छुए जगाएँ">
+              🔔 "आइशा": बंद
+            </button>
+            <button id="handsFreeBtn" onclick="toggleHandsFree()" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--muted-foreground)] transition cursor-pointer">
+              🎙️ हैंड्स-फ़्री: बंद
+            </button>
+            <button onclick="clearChat()" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
+              साफ़ करें
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Listening / Speaking / Wake Strip -->
+        <div id="voiceLiveBar" class="hidden px-4 md:px-6 py-2 border-b border-[var(--card-border)] flex items-center justify-between gap-3 shrink-0" style="background: var(--aisha-rose-soft);">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="flex items-center gap-1 h-5 shrink-0">
+              <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+            </div>
+            <span id="voiceLiveText" class="text-xs font-medium truncate">मैं सुन रही हूँ अशोक जी...</span>
+          </div>
+          <button onclick="stopVoice(true)" class="text-xs px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] cursor-pointer shrink-0">रोकें</button>
+        </div>
+
+        <!-- Messages -->
+        <div id="chatMessages" class="flex-1 overflow-y-auto px-4 md:px-6 py-4 space-y-4"></div>
+
+        <!-- Quick Action Chips -->
+        <div class="px-4 md:px-6 pt-2 pb-1 shrink-0">
+          <div class="tab-strip flex gap-2 overflow-x-auto pb-1">
+            <button onclick="sendQuickPrompt('50 रुपये चाय का खर्च लिखो')" class="shrink-0 text-xs px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--muted-foreground)] whitespace-nowrap cursor-pointer">💰 ₹50 चाय खर्च</button>
+            <button onclick="sendQuickPrompt('आज का खर्च बताओ')" class="shrink-0 text-xs px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--muted-foreground)] whitespace-nowrap cursor-pointer">📊 आज का खर्च</button>
+            <button onclick="sendQuickPrompt('gratitude का मतलब बताओ')" class="shrink-0 text-xs px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--muted-foreground)] whitespace-nowrap cursor-pointer">📚 gratitude मतलब</button>
+            <button onclick="sendQuickPrompt('1 मिनट में पानी पीने का रिमाइंडर लगाओ')" class="shrink-0 text-xs px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--muted-foreground)] whitespace-nowrap cursor-pointer">⏰ 1 मि रिमाइंडर</button>
+            <button onclick="sendQuickPrompt('नोट लिखो: शाम को सब्ज़ी और फल लाना है')" class="shrink-0 text-xs px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--muted-foreground)] whitespace-nowrap cursor-pointer">📝 नोट लिखो</button>
+            <button onclick="sendQuickPrompt('आज का प्लान बनाओ')" class="shrink-0 text-xs px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--muted-foreground)] whitespace-nowrap cursor-pointer">📅 आज का प्लान</button>
+            <button onclick="sendQuickPrompt('2500 का 18% कितना होता है?')" class="shrink-0 text-xs px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--muted-foreground)] whitespace-nowrap cursor-pointer">🧮 2500 का 18%</button>
+          </div>
+        </div>
+
+        <!-- Composer -->
+        <div class="px-4 md:px-6 pb-3.5 pt-1 shrink-0 bg-[var(--background)]">
+          <div class="flex items-end gap-2 p-2 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm">
+            <button id="micBtn" onclick="toggleMic()" title="बोलकर पूछें (Hindi / English)" class="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center border border-[var(--border)] bg-[var(--background)] hover:border-[var(--muted-foreground)] transition text-base cursor-pointer">🎤</button>
+            <textarea
+              id="chatInput"
+              rows="1"
+              placeholder="अशोक जी, यहाँ लिखें या माइक दबाकर बोलें..."
+              class="flex-1 bg-transparent text-sm outline-none resize-none py-2 px-1 max-h-28 text-[var(--foreground)] placeholder-[var(--placeholder)]"
+              onkeydown="handleChatKey(event)"
+              oninput="autoGrow(this)"
+            ></textarea>
+            <button onclick="handleSendChat()" class="btn-aisha shrink-0 h-10 px-4 rounded-xl text-sm font-medium flex items-center gap-1.5 transition cursor-pointer">
+              <span>भेजें</span>
+            </button>
+          </div>
+          <div class="mt-1.5 flex items-center justify-between text-xs text-[var(--muted-foreground)] px-1 gap-2">
+            <span class="truncate">💡 बोलें: "आइशा...", "50 रुपये चाय खर्च लिखो", "gratitude का मतलब बताओ"</span>
+            <span class="hidden sm:inline shrink-0">🔒 ऑफ़लाइन सुरक्षित</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 2: NOTES MANAGER
+           ========================================================= -->
+      <section id="tab-notes" class="tab-panel hidden flex-1 flex-col min-h-0 overflow-y-auto p-4 md:p-6">
+        <div class="max-w-4xl w-full mx-auto space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold">📝 नोट्स मैनेजर</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">बोलकर या लिखकर अपने विचार सेव करें — पूरी तरह ऑफ़लाइन।</p>
+            </div>
+            <button onclick="dictateNote()" id="noteMicBtn" class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--muted-foreground)] text-xs font-medium flex items-center gap-1.5 cursor-pointer">
+              <span>🎤</span> <span>आवाज़ से नोट</span>
+            </button>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input id="noteTitle" type="text" placeholder="नोट का शीर्षक (Title)" class="sm:col-span-2 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none" />
+              <select id="noteCategory" class="px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm cursor-pointer">
+                <option value="निजी">🌸 निजी</option>
+                <option value="काम">💼 काम</option>
+                <option value="विचार">💡 विचार</option>
+                <option value="खरीदारी">🛒 खरीदारी</option>
+              </select>
+            </div>
+            <textarea id="noteContent" rows="3" placeholder="यहाँ लिखें या 'आवाज़ से नोट' दबाएँ..." class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none resize-y"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="noteEditHint" class="text-xs text-[var(--muted-foreground)]">डिवाइस में निजी रूप से सेव।</span>
+              <div class="flex items-center gap-2">
+                <button id="cancelNoteEditBtn" onclick="cancelNoteEdit()" class="hidden px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] cursor-pointer">रद्द करें</button>
+                <button onclick="saveNote()" id="saveNoteBtn" class="btn-aisha px-4 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">नोट सेव करें</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="noteSearch" type="search" oninput="renderNotes()" placeholder="🔎 पुराने नोट्स खोजें..." class="flex-1 px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm outline-none" />
+            <div class="tab-strip flex gap-1.5 overflow-x-auto">
+              <button onclick="setNoteFilter('सभी')" data-nf="सभी" class="nf-btn shrink-0 px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] btn-aisha cursor-pointer">सभी</button>
+              <button onclick="setNoteFilter('निजी')" data-nf="निजी" class="nf-btn shrink-0 px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">निजी</button>
+              <button onclick="setNoteFilter('काम')" data-nf="काम" class="nf-btn shrink-0 px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">काम</button>
+              <button onclick="setNoteFilter('विचार')" data-nf="विचार" class="nf-btn shrink-0 px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">विचार</button>
+              <button onclick="setNoteFilter('खरीदारी')" data-nf="खरीदारी" class="nf-btn shrink-0 px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">खरीदारी</button>
+            </div>
+          </div>
+
+          <div id="notesList" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 3: REMINDERS & ALARMS
+           ========================================================= -->
+      <section id="tab-reminders" class="tab-panel hidden flex-1 flex-col min-h-0 overflow-y-auto p-4 md:p-6">
+        <div class="max-w-4xl w-full mx-auto space-y-4">
+          <div>
+            <h2 class="text-lg font-bold">⏰ रिमाइंडर व अलार्म</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">समय होते ही आइशा मीठी घंटी और अपनी आवाज़ में आपको याद दिलाएगी।</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="quickReminder(1, 'आइशा टेस्ट अलार्म — पानी पीजिए')" class="px-3 py-1.5 rounded-full text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">⚡ +1 मिनट (टेस्ट)</button>
+            <button onclick="quickReminder(15, 'थोड़ा आराम और पानी')" class="px-3 py-1.5 rounded-full text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">💧 +15 मिनट</button>
+            <button onclick="quickReminder(60, 'ज़रूरी काम चेक करें')" class="px-3 py-1.5 rounded-full text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">⌛ +1 घंटा</button>
+            <button onclick="quickTomorrowMorning()" class="px-3 py-1.5 rounded-full text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">🌅 कल सुबह 7:00</button>
+            <button onclick="playChime()" class="px-3 py-1.5 rounded-full text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">🔔 अलार्म टोन सुनें</button>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="sm:col-span-2">
+                <label class="text-xs text-[var(--muted-foreground)] block mb-1">क्या याद दिलाना है?</label>
+                <input id="remTitle" type="text" placeholder="जैसे: दवाई लेना, मीटिंग, शाम की चाय..." class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none" />
+              </div>
+              <div>
+                <label class="text-xs text-[var(--muted-foreground)] block mb-1">तारीख़ और समय</label>
+                <input id="remDateTime" type="datetime-local" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-xs text-[var(--muted-foreground)] block mb-1">दोहराना</label>
+                  <select id="remRepeat" class="w-full px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm cursor-pointer">
+                    <option value="once">एक बार</option>
+                    <option value="daily">रोज़ाना</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-xs text-[var(--muted-foreground)] block mb-1">श्रेणी</label>
+                  <select id="remCategory" class="w-full px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm cursor-pointer">
+                    <option value="सामान्य">📌 सामान्य</option>
+                    <option value="स्वास्थ्य">❤️ स्वास्थ्य</option>
+                    <option value="काम">💼 काम</option>
+                    <option value="परिवार">🏠 परिवार</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button onclick="addReminder()" class="btn-aisha px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">रिमाइंडर सेट करें</button>
+            </div>
+          </div>
+
+          <div id="remindersList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 4: EXPENSE TRACKER (खर्च ट्रैकर)
+           ========================================================= -->
+      <section id="tab-expenses" class="tab-panel hidden flex-1 flex-col min-h-0 overflow-y-auto p-4 md:p-6">
+        <div class="max-w-5xl w-full mx-auto space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold">💰 खर्च ट्रैकर (Expense Tracker)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">बोलकर या लिखकर रोज़ का खर्च और आय सुरक्षित रखें — पूरी तरह ऑफ़लाइन।</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="dictateExpense()" id="expMicBtn" class="px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">🎤 बोलकर जोड़ें</button>
+              <button onclick="speakExpenseSummary()" class="px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">🔊 हिसाब सुनाओ</button>
+              <button onclick="exportExpensesCSV()" class="px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">⬇️ CSV</button>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--border)]">
+              <p class="text-xs text-[var(--muted-foreground)]">आज का खर्च</p>
+              <p id="kpiTodayExp" class="text-xl font-bold tabular-nums mt-1" style="color: #d96b7e;">₹0</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--border)]">
+              <p class="text-xs text-[var(--muted-foreground)]">इस महीने का खर्च</p>
+              <p id="kpiMonthExp" class="text-xl font-bold tabular-nums mt-1">₹0</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--border)]">
+              <p class="text-xs text-[var(--muted-foreground)]">इस महीने की आय</p>
+              <p id="kpiMonthInc" class="text-xl font-bold tabular-nums mt-1" style="color: var(--success);">₹0</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--border)]">
+              <p class="text-xs text-[var(--muted-foreground)]">बैलेंस (बचत)</p>
+              <p id="kpiBalance" class="text-xl font-bold tabular-nums mt-1">₹0</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            <!-- Add Entry -->
+            <div class="lg:col-span-3 p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+              <h3 class="font-semibold text-sm">नया खर्च या आय जोड़ें</h3>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <input id="expAmount" type="number" min="0" step="1" placeholder="राशि (₹)" class="px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none tabular-nums" />
+                <select id="expType" class="px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm cursor-pointer">
+                  <option value="expense">💸 खर्च</option>
+                  <option value="income">💵 आय</option>
+                </select>
+                <select id="expCategory" class="px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm cursor-pointer">
+                  <option value="खाना-पीना">🍵 खाना-पीना</option>
+                  <option value="किराना">🛒 किराना</option>
+                  <option value="यात्रा">🛵 यात्रा / पेट्रोल</option>
+                  <option value="स्वास्थ्य">💊 स्वास्थ्य</option>
+                  <option value="बिल">📱 बिल / रिचार्ज</option>
+                  <option value="परिवार">🏠 परिवार</option>
+                  <option value="आय">💼 वेतन / आय</option>
+                  <option value="अन्य">📌 अन्य</option>
+                </select>
+                <input id="expDate" type="date" class="px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs outline-none" />
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="expNote" type="text" placeholder="विवरण (जैसे: सुबह की चाय, पेट्रोल, सब्ज़ी...)" onkeydown="if(event.key==='Enter') addExpense()" class="flex-1 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none" />
+                <button onclick="addExpense()" class="btn-aisha px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer shrink-0">जोड़ें</button>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)]">💡 चैट में भी बोल सकते हैं: <em>"120 रुपये किराना खर्च लिखो"</em> या <em>"5000 रुपये आय जोड़ो"</em></p>
+            </div>
+
+            <!-- Category Chart -->
+            <div class="lg:col-span-2 p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-2.5">
+              <h3 class="font-semibold text-sm">📊 श्रेणीवार खर्च (इस माह)</h3>
+              <div id="expenseChart" class="space-y-2 text-xs"></div>
+            </div>
+          </div>
+
+          <!-- Filter + List -->
+          <div class="flex flex-wrap gap-2 items-center">
+            <input id="expSearch" type="search" oninput="renderExpenses()" placeholder="🔎 खर्च खोजें..." class="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm outline-none" />
+            <select id="expFilterType" onchange="renderExpenses()" class="px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs cursor-pointer">
+              <option value="all">सभी (खर्च + आय)</option>
+              <option value="expense">केवल खर्च</option>
+              <option value="income">केवल आय</option>
+            </select>
+          </div>
+          <div id="expensesList" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 5: HINDI / ENGLISH DICTIONARY (शब्दकोश)
+           ========================================================= -->
+      <section id="tab-dictionary" class="tab-panel hidden flex-1 flex-col min-h-0 overflow-y-auto p-4 md:p-6">
+        <div class="max-w-5xl w-full mx-auto space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold">📚 हिंदी ↔ अंग्रेज़ी शब्दकोश</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">ऑफ़लाइन खोज, उच्चारण, उदाहरण वाक्य और अपने शब्द जोड़ने की सुविधा।</p>
+            </div>
+            <button onclick="document.getElementById('addWordBox').classList.toggle('hidden')" class="btn-aisha px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">➕ नया शब्द जोड़ें</button>
+          </div>
+
+          <!-- Word of the Day -->
+          <div id="wordOfDayCard" class="p-4 rounded-2xl border border-[var(--border)] flex flex-wrap items-center justify-between gap-3" style="background: var(--aisha-rose-soft);"></div>
+
+          <!-- Add Custom Word Form -->
+          <div id="addWordBox" class="hidden p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+            <h3 class="font-semibold text-sm">अपना नया शब्द जोड़ें (फ़ोन में सुरक्षित)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input id="dwEn" type="text" placeholder="English शब्द (जैसे: Serenity)" class="px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none" />
+              <input id="dwHi" type="text" placeholder="हिंदी अर्थ (जैसे: शांति, सुकून)" class="px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none" />
+              <input id="dwPron" type="text" placeholder="उच्चारण (जैसे: सेरेनिटी)" class="px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none" />
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="dwEx" type="text" placeholder="उदाहरण वाक्य (वैकल्पिक)" class="flex-1 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none" />
+              <button onclick="addCustomWord()" class="btn-aisha px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">सेव करें</button>
+            </div>
+          </div>
+
+          <!-- Search & Category Filters -->
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="dictSearch" type="search" oninput="renderDictionary()" placeholder="🔎 शब्द खोजें (English या हिंदी, जैसे: gratitude, सफलता, सुंदर)..." class="flex-1 px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm outline-none" />
+            <div class="tab-strip flex gap-1.5 overflow-x-auto">
+              <button onclick="setDictFilter('सभी')" data-df="सभी" class="df-btn shrink-0 px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] btn-aisha cursor-pointer">सभी</button>
+              <button onclick="setDictFilter('दैनिक')" data-df="दैनिक" class="df-btn shrink-0 px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">दैनिक</button>
+              <button onclick="setDictFilter('भावनाएँ')" data-df="भावनाएँ" class="df-btn shrink-0 px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">भावनाएँ</button>
+              <button onclick="setDictFilter('काम/पढ़ाई')" data-df="काम/पढ़ाई" class="df-btn shrink-0 px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">काम/पढ़ाई</button>
+              <button onclick="setDictFilter('स्वास्थ्य')" data-df="स्वास्थ्य" class="df-btn shrink-0 px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">स्वास्थ्य</button>
+              <button onclick="setDictFilter('मेरा शब्द')" data-df="मेरा शब्द" class="df-btn shrink-0 px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--card)] cursor-pointer">मेरा शब्द</button>
+            </div>
+          </div>
+
+          <div id="dictList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 6: PERSONAL ASSISTANT STUDIO
+           ========================================================= -->
+      <section id="tab-assistant" class="tab-panel hidden flex-1 flex-col min-h-0 overflow-y-auto p-4 md:p-6">
+        <div class="max-w-5xl w-full mx-auto space-y-5">
+          <div>
+            <h2 class="text-lg font-bold">✨ पर्सनल सहायक स्टूडियो</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">दैनिक योजना, स्मार्ट कैलकुलेटर और तुरंत मैसेज/पोस्ट लिखने की सुविधा।</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Daily Planner -->
+            <div class="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3 flex flex-col">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-semibold text-sm">📅 दैनिक योजना (Daily Planner)</h3>
+                  <p id="plannerProgressText" class="text-xs text-[var(--muted-foreground)]">0 में से 0 कार्य पूरे</p>
+                </div>
+                <span id="plannerPct" class="text-sm font-bold tabular-nums" style="color: #d96b7e;">0%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-[var(--background)] overflow-hidden border border-[var(--card-border)]">
+                <div id="plannerBar" class="h-full transition-all duration-300 rounded-full" style="width: 0%; background: linear-gradient(90deg, #d96b7e, #e69b6c);"></div>
+              </div>
+              <div class="flex gap-2">
+                <input id="taskInput" type="text" placeholder="नया काम जोड़ें..." onkeydown="if(event.key==='Enter') addTask()" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none" />
+                <select id="taskPriority" class="px-2 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs cursor-pointer">
+                  <option value="high">उच्च</option>
+                  <option value="normal" selected>सामान्य</option>
+                </select>
+                <button onclick="addTask()" class="btn-aisha px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer">जोड़ें</button>
+              </div>
+              <div id="tasksList" class="space-y-2 flex-1"></div>
+              <button onclick="speakPlannerSummary()" class="self-start text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer">🔊 आज का प्लान सुनाओ</button>
+            </div>
+
+            <!-- Calculator -->
+            <div class="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-semibold text-sm">🧮 स्मार्ट कैलकुलेटर व GST</h3>
+                <button onclick="speakCalcResult()" class="text-xs px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer">🔊 सुनाओ</button>
+              </div>
+              <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-right">
+                <input id="calcExpr" type="text" placeholder="जैसे: 2500 * 1.18" onkeydown="if(event.key==='Enter') evalCalc()" class="w-full bg-transparent text-right text-sm text-[var(--muted-foreground)] outline-none font-mono" />
+                <div id="calcResult" class="text-2xl font-bold font-mono tabular-nums mt-1">0</div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="applyPercent(18, 'add')" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer">+18% GST</button>
+                <button onclick="applyPercent(12, 'add')" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer">+12% GST</button>
+                <button onclick="applyPercent(10, 'sub')" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer">-10% छूट</button>
+                <button onclick="applyPercent(20, 'sub')" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer">-20% छूट</button>
+                <button onclick="calcBackspace()" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer">⌫</button>
+              </div>
+              <div class="grid grid-cols-4 gap-2">
+                <button onclick="calcAppend('7')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm cursor-pointer">7</button>
+                <button onclick="calcAppend('8')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm cursor-pointer">8</button>
+                <button onclick="calcAppend('9')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm cursor-pointer">9</button>
+                <button onclick="calcAppend(' / ')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm font-bold cursor-pointer" style="color: #d96b7e;">÷</button>
+                <button onclick="calcAppend('4')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm cursor-pointer">4</button>
+                <button onclick="calcAppend('5')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm cursor-pointer">5</button>
+                <button onclick="calcAppend('6')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm cursor-pointer">6</button>
+                <button onclick="calcAppend(' * ')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm font-bold cursor-pointer" style="color: #d96b7e;">×</button>
+                <button onclick="calcAppend('1')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm cursor-pointer">1</button>
+                <button onclick="calcAppend('2')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm cursor-pointer">2</button>
+                <button onclick="calcAppend('3')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm cursor-pointer">3</button>
+                <button onclick="calcAppend(' - ')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm font-bold cursor-pointer" style="color: #d96b7e;">−</button>
+                <button onclick="calcClear()" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold cursor-pointer">C</button>
+                <button onclick="calcAppend('0')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm cursor-pointer">0</button>
+                <button onclick="calcAppend('.')" class="py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm cursor-pointer">.</button>
+                <button onclick="evalCalc()" class="btn-aisha py-2.5 rounded-xl font-mono text-sm font-bold cursor-pointer">=</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Writing Studio -->
+          <div class="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-semibold text-sm">✍️ लेखन स्टूडियो (मैसेज, पोस्ट व आवेदन)</h3>
+              <button onclick="copyWriterOutput()" class="px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer">📋 कॉपी करें</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <select id="writerType" class="px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm cursor-pointer">
+                <option value="goodmorning">🌅 सुप्रभात मैसेज</option>
+                <option value="birthday">🎂 जन्मदिन शुभकामनाएँ</option>
+                <option value="leave">📄 छुट्टी का आवेदन</option>
+                <option value="post">📱 मोटिवेशनल सोशल पोस्ट</option>
+                <option value="thankyou">🙏 धन्यवाद संदेश</option>
+                <option value="email">✉️ प्रोफेशनल ईमेल (English)</option>
+              </select>
+              <input id="writerSubject" type="text" placeholder="नाम या विषय (वैकल्पिक)" class="px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none" />
+              <button onclick="generateWriting()" class="btn-aisha px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">✨ लिखो आइशा</button>
+            </div>
+            <textarea id="writerOutput" rows="5" class="w-full px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none resize-y"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 7: SETTINGS, WAKE WORD, VOICE, BRAIN & PWA
+           ========================================================= -->
+      <section id="tab-settings" class="tab-panel hidden flex-1 flex-col min-h-0 overflow-y-auto p-4 md:p-6">
+        <div class="max-w-4xl w-full mx-auto space-y-4">
+          <div>
+            <h2 class="text-lg font-bold">⚙️ सेटिंग्स, Wake Word व Android PWA</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">आइशा की आवाज़, Wake Word, AI Brain और होम स्क्रीन इंस्टॉल विकल्प।</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Behaviour -->
+            <div class="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+              <h3 class="font-semibold text-sm">❤️ व्यक्तिगत व्यवहार</h3>
+              <div>
+                <label class="text-xs text-[var(--muted-foreground)] block mb-1">मालिक का नाम</label>
+                <input id="setOwnerName" type="text" onchange="saveSettings()" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm outline-none" />
+              </div>
+              <div>
+                <label class="text-xs text-[var(--muted-foreground)] block mb-1">बातचीत का अंदाज़</label>
+                <select id="setTone" onchange="saveSettings()" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm cursor-pointer">
+                  <option value="warm">प्यार भरा, विनम्र और भावनात्मक</option>
+                  <option value="friendly">दोस्ताना और खुशमिजाज़</option>
+                  <option value="smart">समझदार और संक्षिप्त (Pro)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs text-[var(--muted-foreground)] block mb-1">भाषा</label>
+                <select id="setLang" onchange="updateLang(this.value)" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm cursor-pointer">
+                  <option value="hinglish">हिंदी + Hinglish (दोनों में)</option>
+                  <option value="hindi">शुद्ध हिंदी</option>
+                  <option value="english">English</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Voice & Wake Word -->
+            <div class="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-semibold text-sm">🎙️ आवाज़ व Wake Word</h3>
+                <button onclick="testVoice()" class="px-2.5 py-1 rounded-lg text-xs btn-aisha cursor-pointer">▶ आवाज़ सुनें</button>
+              </div>
+              <div>
+                <label class="text-xs text-[var(--muted-foreground)] block mb-1">आवाज़ चुनें (Female Hindi / EN preferred)</label>
+                <select id="setVoice" onchange="saveSettings()" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs cursor-pointer">
+                  <option value="">ऑटो (सबसे मीठी हिंदी/अंग्रेज़ी आवाज़)</option>
+                </select>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-[var(--muted-foreground)]">मिठास / पिच</span>
+                  <span id="pitchVal" class="font-mono tabular-nums">1.08</span>
+                </div>
+                <input id="setPitch" type="range" min="0.8" max="1.4" step="0.02" oninput="document.getElementById('pitchVal').textContent=this.value; saveSettings()" class="w-full accent-[var(--primary)]" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-[var(--muted-foreground)]">गति (Speed)</span>
+                  <span id="rateVal" class="font-mono tabular-nums">0.98</span>
+                </div>
+                <input id="setRate" type="range" min="0.75" max="1.25" step="0.02" oninput="document.getElementById('rateVal').textContent=this.value; saveSettings()" class="w-full accent-[var(--primary)]" />
+              </div>
+              <label class="flex items-center gap-2 text-xs cursor-pointer">
+                <input id="setAutoSpeak" type="checkbox" onchange="saveSettings()" class="accent-[var(--primary)]" />
+                <span>हर जवाब बोलकर सुनाए (Auto-Speak)</span>
+              </label>
+              <div class="pt-2 border-t border-[var(--card-border)] flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-xs font-semibold">🔔 Wake Word ("आइशा" / "Hey Aisha")</p>
+                  <p class="text-xs text-[var(--muted-foreground)]">बोलते ही आइशा जाग जाएगी और आपकी बात सुनेगी।</p>
+                </div>
+                <button id="settingsWakeBtn" onclick="toggleWakeWord()" class="px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer shrink-0">बंद</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Brain Mode -->
+          <div class="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+            <h3 class="font-semibold text-sm">🧠 AI Brain मोड</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] cursor-pointer">
+                <input type="radio" name="brainMode" value="offline" onchange="saveSettings()" class="mt-0.5 accent-[var(--primary)]" />
+                <div>
+                  <p class="text-sm font-semibold">🟢 Offline Brain (डिफ़ॉल्ट)</p>
+                  <p class="text-xs text-[var(--muted-foreground)] mt-0.5">बिना इंटरनेट चलता है: नोट्स, अलार्म, खर्च, शब्दकोश, कैलकुलेटर, प्लानर और बातचीत।</p>
+                </div>
+              </label>
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] cursor-pointer">
+                <input type="radio" name="brainMode" value="online" onchange="saveSettings()" class="mt-0.5 accent-[var(--primary)]" />
+                <div>
+                  <p class="text-sm font-semibold">🌐 Online AI (Gemini API)</p>
+                  <p class="text-xs text-[var(--muted-foreground)] mt-0.5">इंटरनेट व API Key होने पर असीमित विषय पर जवाब। ऑफ़लाइन होने पर खुद Offline Brain पर लौट आती है।</p>
+                </div>
+              </label>
+            </div>
+            <div id="apiKeyWrap" class="hidden pt-1 space-y-1.5">
+              <label class="text-xs text-[var(--muted-foreground)] block">Gemini API Key (सिर्फ़ आपके डिवाइस में सेव)</label>
+              <input id="setApiKey" type="password" placeholder="AIza..." onchange="saveSettings()" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono outline-none" />
+            </div>
+          </div>
+
+          <!-- Android Installable PWA Card -->
+          <div class="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img class="aisha-avatar-img w-11 h-11 rounded-xl object-cover object-top border border-[var(--border)] shrink-0" alt="AISHA App Icon" />
+                <div class="min-w-0">
+                  <h3 class="font-semibold text-sm">📲 Android Installable PWA</h3>
+                  <p id="pwaStatusText" class="text-xs text-[var(--muted-foreground)]">स्थिति जाँची जा रही है...</p>
+                </div>
+              </div>
+              <button id="settingsInstallBtn" onclick="installPWA()" class="btn-aisha px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer">📲 इंस्टॉल करें</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="downloadIconPNG(192, false)" class="px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer">🖼️ icon-192.png</button>
+              <button onclick="downloadIconPNG(512, false)" class="px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer">🖼️ icon-512.png</button>
+              <button onclick="downloadIconPNG(512, true)" class="px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer">🖼️ maskable-512.png</button>
+              <button onclick="downloadManifestFile()" class="px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer">📄 manifest.webmanifest</button>
+              <button onclick="downloadSWFile()" class="px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer">⚙️ sw.js</button>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] space-y-1 bg-[var(--background)] p-3 rounded-xl border border-[var(--card-border)]">
+              <p><strong class="text-[var(--foreground)]">⚠️ सीधे Preview या लोकल फ़ाइल (<code class="font-mono">file://</code>) से Install क्यों नहीं होता?</strong></p>
+              <p>Android Chrome सुरक्षा कारणों से केवल <strong>HTTPS लिंक</strong> पर ही "Install App" और Service Worker चालू करता है।</p>
+              <p class="pt-1"><strong class="text-[var(--foreground)]">सही तरीका (2 मिनट):</strong> ऊपर से बनी <code class="font-mono">aisha-ai-pwa/</code> फ़ोल्डर या <code class="font-mono">aisha-ai-pwa.zip</code> को <strong>Netlify Drop</strong> (<span class="underline">app.netlify.com/drop</span>) या <strong>GitHub Pages</strong> पर अपलोड करें → Android Chrome में वह HTTPS लिंक खोलें → <strong>"Install App" / "Add to Home Screen"</strong> दबाएँ।</p>
+            </div>
+          </div>
+
+          <!-- Data Backup -->
+          <div class="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+            <h3 class="font-semibold text-sm">🔒 डेटा और प्राइवेसी</h3>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportData()" class="px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer">⬇️ पूरा बैकअप (JSON)</button>
+              <button onclick="resetAllData()" class="px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer" style="color: var(--error);">🗑️ सभी डेटा रीसेट करें</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Embedded Aisha AI Avatar
+    // =========================================================================
+    const AISHA_AVATAR_SRC = "data:image/jpeg;base64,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";
+
+    // =========================================================================
+    // Built-in Offline Hindi ↔ English Dictionary (100+ essential everyday words)
+    // =========================================================================
+    const BASE_DICTIONARY = [
+      { en: "Gratitude", hi: "कृतज्ञता, आभार", pron: "ग्रैटीट्यूड", pos: "Noun", cat: "भावनाएँ", ex: "Always live with gratitude. (हमेशा आभार के साथ जिएँ।)" },
+      { en: "Kindness", hi: "दयालुता, करुणा", pron: "काइंडनेस", pos: "Noun", cat: "भावनाएँ", ex: "Kindness costs nothing. (दयालुता की कोई कीमत नहीं होती।)" },
+      { en: "Affection", hi: "स्नेह, प्यार", pron: "अफेक्शन", pos: "Noun", cat: "भावनाएँ", ex: "She spoke with affection. (वह स्नेह से बोली।)" },
+      { en: "Trust", hi: "भरोसा, विश्वास", pron: "ट्रस्ट", pos: "Noun", cat: "भावनाएँ", ex: "Trust builds strong bonds. (भरोसा रिश्तों को मज़बूत बनाता है।)" },
+      { en: "Patience", hi: "धैर्य, सब्र", pron: "पेशेंस", pos: "Noun", cat: "भावनाएँ", ex: "Have patience, good things take time. (धैर्य रखें, अच्छी चीज़ों में समय लगता है।)" },
+      { en: "Courage", hi: "साहस, हिम्मत", pron: "करेज", pos: "Noun", cat: "भावनाएँ", ex: "Follow your dreams with courage. (साहस के साथ अपने सपनों का पीछा करें।)" },
+      { en: "Respect", hi: "सम्मान, आदर", pron: "रिस्पेक्ट", pos: "Noun/Verb", cat: "भावनाएँ", ex: "Respect everyone around you. (सबका सम्मान करें।)" },
+      { en: "Smile", hi: "मुस्कान, मुस्कुराना", pron: "स्माइल", pos: "Noun/Verb", cat: "भावनाएँ", ex: "Your smile brightens the day. (आपकी मुस्कान दिन को रोशन करती है।)" },
+      { en: "Peace", hi: "शांति, सुकून", pron: "पीस", pos: "Noun", cat: "भावनाएँ", ex: "Inner peace is real wealth. (मन की शांति असली दौलत है।)" },
+      { en: "Happiness", hi: "खुशी, आनंद", pron: "हैप्पीनेस", pos: "Noun", cat: "भावनाएँ", ex: "Happiness begins within. (खुशी अंदर से शुरू होती है।)" },
+      { en: "Hope", hi: "आशा, उम्मीद", pron: "होप", pos: "Noun/Verb", cat: "भावनाएँ", ex: "Never lose hope. (उम्मीद कभी न छोड़ें।)" },
+      { en: "Wisdom", hi: "बुद्धिमत्ता, समझदारी", pron: "विज़डम", pos: "Noun", cat: "भावनाएँ", ex: "Wisdom comes from experience. (समझदारी अनुभव से आती है।)" },
+      { en: "Empathy", hi: "सहानुभूति, अपनापन", pron: "एम्पैथी", pos: "Noun", cat: "भावनाएँ", ex: "Listen with empathy. (अपनत्व से सुनिए।)" },
+      { en: "Honesty", hi: "ईमानदारी, सच्चाई", pron: "ऑनेस्टी", pos: "Noun", cat: "भावनाएँ", ex: "Honesty is the best policy. (ईमानदारी सबसे अच्छी नीति है।)" },
+      { en: "Compassion", hi: "दया, हमदर्दी", pron: "कम्पैशन", pos: "Noun", cat: "भावनाएँ", ex: "Treat others with compassion. (दूसरों से दया से पेश आएँ।)" },
+      { en: "Calm", hi: "शांत, स्थिर", pron: "काम", pos: "Adj", cat: "भावनाएँ", ex: "Stay calm in tough times. (कठिन समय में शांत रहें।)" },
+      { en: "Grateful", hi: "आभारी, कृतज्ञ", pron: "ग्रेटफुल", pos: "Adj", cat: "भावनाएँ", ex: "I am grateful for you. (मैं आपका आभारी हूँ।)" },
+      { en: "Beautiful", hi: "सुंदर, खूबसूरत", pron: "ब्यूटीफुल", pos: "Adj", cat: "दैनिक", ex: "What a beautiful morning! (कितनी सुंदर सुबह है!)" },
+      { en: "Morning", hi: "सुबह, प्रातः", pron: "मॉर्निंग", pos: "Noun", cat: "दैनिक", ex: "Good morning, Ashok Ji! (सुप्रभात अशोक जी!)" },
+      { en: "Journey", hi: "यात्रा, सफ़र", pron: "जर्नी", pos: "Noun", cat: "दैनिक", ex: "Life is a beautiful journey. (ज़िंदगी एक सुंदर सफ़र है।)" },
+      { en: "Friend", hi: "मित्र, दोस्त, साथी", pron: "फ्रेंड", pos: "Noun", cat: "दैनिक", ex: "A true friend is rare. (सच्चा दोस्त अनमोल होता है।)" },
+      { en: "Family", hi: "परिवार", pron: "फैमिली", pos: "Noun", cat: "दैनिक", ex: "Family comes first. (परिवार सबसे पहले है।)" },
+      { en: "Together", hi: "साथ-साथ, मिलकर", pron: "टुगेदर", pos: "Adv", cat: "दैनिक", ex: "We are stronger together. (हम साथ में मज़बूत हैं।)" },
+      { en: "Remember", hi: "याद रखना", pron: "रिमेंबर", pos: "Verb", cat: "दैनिक", ex: "Remember to drink water. (पानी पीना याद रखें।)" },
+      { en: "Listen", hi: "सुनना, ध्यान से सुनना", pron: "लिसन", pos: "Verb", cat: "दैनिक", ex: "I am listening to you. (मैं आपको सुन रही हूँ।)" },
+      { en: "Understand", hi: "समझना", pron: "अंडरस्टैंड", pos: "Verb", cat: "दैनिक", ex: "I understand your feelings. (मैं आपकी भावनाएँ समझती हूँ।)" },
+      { en: "Help", hi: "मदद, सहायता", pron: "हेल्प", pos: "Noun/Verb", cat: "दैनिक", ex: "How may I help you? (मैं आपकी क्या मदद करूँ?)" },
+      { en: "Promise", hi: "वादा, वचन", pron: "प्रॉमिस", pos: "Noun/Verb", cat: "दैनिक", ex: "Keep your promise. (अपना वादा निभाएँ।)" },
+      { en: "Memory", hi: "याद, स्मृति", pron: "मेमोरी", pos: "Noun", cat: "दैनिक", ex: "Sweet memories last forever. (मीठी यादें हमेशा रहती हैं।)" },
+      { en: "Dream", hi: "सपना, स्वप्न", pron: "ड्रीम", pos: "Noun", cat: "दैनिक", ex: "Dream big and work hard. (बड़े सपने देखें और मेहनत करें।)" },
+      { en: "Tomorrow", hi: "कल (आने वाला)", pron: "टुमॉरो", pos: "Noun/Adv", cat: "दैनिक", ex: "See you tomorrow. (कल मिलते हैं।)" },
+      { en: "Today", hi: "आज", pron: "टुडे", pos: "Noun/Adv", cat: "दैनिक", ex: "Make today count. (आज का दिन खास बनाएँ।)" },
+      { en: "Yesterday", hi: "कल (बीता हुआ)", pron: "यस्टरडे", pos: "Noun/Adv", cat: "दैनिक", ex: "Learn from yesterday. (बीते कल से सीखें।)" },
+      { en: "Gentle", hi: "कोमल, सौम्य, नरम", pron: "जेंटल", pos: "Adj", cat: "दैनिक", ex: "A gentle voice brings comfort. (कोमल आवाज़ सुकून देती है।)" },
+      { en: "Simple", hi: "सरल, आसान, सादा", pron: "सिंपल", pos: "Adj", cat: "दैनिक", ex: "Keep life simple. (जीवन को सरल रखें।)" },
+      { en: "Important", hi: "महत्वपूर्ण, ज़रूरी", pron: "इम्पॉर्टेंट", pos: "Adj", cat: "दैनिक", ex: "Health is very important. (सेहत बहुत ज़रूरी है।)" },
+      { en: "Safe", hi: "सुरक्षित", pron: "सेफ़", pos: "Adj", cat: "दैनिक", ex: "Your data is safe here. (आपका डेटा यहाँ सुरक्षित है।)" },
+      { en: "Private", hi: "निजी, व्यक्तिगत", pron: "प्राइवेट", pos: "Adj", cat: "दैनिक", ex: "Keep private notes offline. (निजी नोट्स ऑफ़लाइन रखें।)" },
+      { en: "Savings", hi: "बचत", pron: "सेविंग्स", pos: "Noun", cat: "दैनिक", ex: "Track your monthly savings. (मासिक बचत का हिसाब रखें।)" },
+      { en: "Expense", hi: "खर्च, व्यय", pron: "एक्सपेंस", pos: "Noun", cat: "दैनिक", ex: "Record every small expense. (हर छोटे खर्च को लिखें।)" },
+      { en: "Budget", hi: "बजट, आय-व्यय योजना", pron: "बजट", pos: "Noun", cat: "दैनिक", ex: "Plan a smart budget. (एक समझदार बजट बनाएँ।)" },
+      { en: "Success", hi: "सफलता, कामयाबी", pron: "सक्सेस", pos: "Noun", cat: "काम/पढ़ाई", ex: "Consistency brings success. (निरंतरता सफलता लाती है।)" },
+      { en: "Focus", hi: "ध्यान, एकाग्रता", pron: "फ़ोकस", pos: "Noun/Verb", cat: "काम/पढ़ाई", ex: "Focus on one task at a time. (एक समय में एक काम पर ध्यान दें।)" },
+      { en: "Effort", hi: "प्रयास, कोशिश", pron: "एफर्ट", pos: "Noun", cat: "काम/पढ़ाई", ex: "Every effort matters. (हर कोशिश मायने रखती है।)" },
+      { en: "Discipline", hi: "अनुशासन", pron: "डिसिप्लिन", pos: "Noun", cat: "काम/पढ़ाई", ex: "Discipline beats motivation. (अनुशासन हमेशा आगे रखता है।)" },
+      { en: "Knowledge", hi: "ज्ञान, जानकारी", pron: "नॉलेज", pos: "Noun", cat: "काम/पढ़ाई", ex: "Knowledge is power. (ज्ञान ही शक्ति है।)" },
+      { en: "Goal", hi: "लक्ष्य, उद्देश्य", pron: "गोल", pos: "Noun", cat: "काम/पढ़ाई", ex: "Set clear daily goals. (स्पष्ट दैनिक लक्ष्य तय करें।)" },
+      { en: "Opportunity", hi: "अवसर, मौका", pron: "अपॉर्चुनिटी", pos: "Noun", cat: "काम/पढ़ाई", ex: "Every day brings a new opportunity. (हर दिन नया अवसर लाता है।)" },
+      { en: "Confidence", hi: "आत्मविश्वास", pron: "कॉन्फ़िडेंस", pos: "Noun", cat: "काम/पढ़ाई", ex: "Speak with confidence. (आत्मविश्वास से बोलें।)" },
+      { en: "Skill", hi: "कौशल, हुनर", pron: "स्किल", pos: "Noun", cat: "काम/पढ़ाई", ex: "Practice builds skill. (अभ्यास से हुनर बढ़ता है।)" },
+      { en: "Decision", hi: "निर्णय, फ़ैसला", pron: "डिसीज़न", pos: "Noun", cat: "काम/पढ़ाई", ex: "Think before a big decision. (बड़े निर्णय से पहले सोचें।)" },
+      { en: "Progress", hi: "प्रगति, तरक्की", pron: "प्रोग्रेस", pos: "Noun", cat: "काम/पढ़ाई", ex: "Small steps mean progress. (छोटे कदम भी प्रगति हैं।)" },
+      { en: "Plan", hi: "योजना, प्लान", pron: "प्लान", pos: "Noun/Verb", cat: "काम/पढ़ाई", ex: "Plan your day wisely. (अपने दिन की सही योजना बनाएँ।)" },
+      { en: "Priority", hi: "प्राथमिकता", pron: "प्रायोरिटी", pos: "Noun", cat: "काम/पढ़ाई", ex: "Set top priorities first. (पहले मुख्य प्राथमिकता तय करें।)" },
+      { en: "Deadline", hi: "अंतिम समय सीमा", pron: "डेडलाइन", pos: "Noun", cat: "काम/पढ़ाई", ex: "Finish before the deadline. (समय सीमा से पहले पूरा करें।)" },
+      { en: "Improve", hi: "सुधारना, बेहतर बनाना", pron: "इम्प्रूव", pos: "Verb", cat: "काम/पढ़ाई", ex: "Improve a little every day. (हर दिन थोड़ा बेहतर बनें।)" },
+      { en: "Practice", hi: "अभ्यास करना", pron: "प्रैक्टिस", pos: "Noun/Verb", cat: "काम/पढ़ाई", ex: "Practice makes progress. (अभ्यास से निखार आता है।)" },
+      { en: "Achievement", hi: "उपलब्धि", pron: "अचीवमेंट", pos: "Noun", cat: "काम/पढ़ाई", ex: "Celebrate every achievement. (हर उपलब्धि की खुशी मनाएँ।)" },
+      { en: "Solution", hi: "समाधान, हल", pron: "सॉल्यूशन", pos: "Noun", cat: "काम/पढ़ाई", ex: "Focus on the solution. (समाधान पर ध्यान दें।)" },
+      { en: "Challenge", hi: "चुनौती", pron: "चैलेंज", pos: "Noun", cat: "काम/पढ़ाई", ex: "Embrace every challenge. (हर चुनौती का सामना करें।)" },
+      { en: "Inspiration", hi: "प्रेरणा", pron: "इंस्पिरेशन", pos: "Noun", cat: "काम/पढ़ाई", ex: "You are an inspiration. (आप एक प्रेरणा हैं।)" },
+      { en: "Creative", hi: "रचनात्मक", pron: "क्रिएटिव", pos: "Adj", cat: "काम/पढ़ाई", ex: "Think in a creative way. (रचनात्मक तरीके से सोचें।)" },
+      { en: "Leadership", hi: "नेतृत्व", pron: "लीडरशिप", pos: "Noun", cat: "काम/पढ़ाई", ex: "Good leadership serves others. (अच्छा नेतृत्व सबका साथ देता है।)" },
+      { en: "Summary", hi: "सारांश", pron: "समरी", pos: "Noun", cat: "काम/पढ़ाई", ex: "Read the quick summary. (संक्षिप्त सारांश पढ़ें।)" },
+      { en: "Smart", hi: "चतुर, समझदार, होशियार", pron: "स्मार्ट", pos: "Adj", cat: "काम/पढ़ाई", ex: "Work smart, not just hard. (मेहनत के साथ समझदारी से काम करें।)" },
+      { en: "Health", hi: "स्वास्थ्य, सेहत", pron: "हेल्थ", pos: "Noun", cat: "स्वास्थ्य", ex: "Health is the greatest wealth. (सेहत ही सबसे बड़ा धन है।)" },
+      { en: "Energy", hi: "ऊर्जा, शक्ति", pron: "एनर्जी", pos: "Noun", cat: "स्वास्थ्य", ex: "Morning walks boost energy. (सुबह की सैर ऊर्जा बढ़ाती है।)" },
+      { en: "Sleep", hi: "नींद, सोना", pron: "स्लीप", pos: "Noun/Verb", cat: "स्वास्थ्य", ex: "Good sleep heals the mind. (अच्छी नींद मन को ताज़ा करती है।)" },
+      { en: "Balance", hi: "संतुलन", pron: "बैलेंस", pos: "Noun", cat: "स्वास्थ्य", ex: "Keep work-life balance. (काम और जीवन में संतुलन रखें।)" },
+      { en: "Habit", hi: "आदत", pron: "हैबिट", pos: "Noun", cat: "स्वास्थ्य", ex: "Good habits shape life. (अच्छी आदतें जीवन सँवारती हैं।)" },
+      { en: "Exercise", hi: "व्यायाम, कसरत", pron: "एक्सरसाइज़", pos: "Noun/Verb", cat: "स्वास्थ्य", ex: "Exercise for 20 minutes daily. (रोज़ 20 मिनट व्यायाम करें।)" },
+      { en: "Fresh", hi: "ताज़ा", pron: "फ्रेश", pos: "Adj", cat: "स्वास्थ्य", ex: "Eat fresh fruits daily. (रोज़ ताज़े फल खाएँ।)" },
+      { en: "Relax", hi: "आराम करना", pron: "रिलैक्स", pos: "Verb", cat: "स्वास्थ्य", ex: "Take a deep breath and relax. (गहरी साँस लें और आराम करें।)" },
+      { en: "Hydrate", hi: "पानी पीकर तर रखना", pron: "हाइड्रेट", pos: "Verb", cat: "स्वास्थ्य", ex: "Hydrate well throughout the day. (दिन भर पर्याप्त पानी पिएँ।)" },
+      { en: "Medicine", hi: "दवाई, औषधि", pron: "मेडिसिन", pos: "Noun", cat: "स्वास्थ्य", ex: "Take your medicine on time. (समय पर दवाई लें।)" },
+      { en: "Strength", hi: "ताक़त, मज़बूती", pron: "स्ट्रेंथ", pos: "Noun", cat: "स्वास्थ्य", ex: "Kindness is a strength. (दयालुता भी एक ताक़त है।)" },
+      { en: "Care", hi: "देखभाल, परवाह", pron: "केयर", pos: "Noun/Verb", cat: "स्वास्थ्य", ex: "Take good care of yourself. (अपना खूब ध्यान रखिए।)" },
+      { en: "Nutrition", hi: "पोषण", pron: "न्यूट्रिशन", pos: "Noun", cat: "स्वास्थ्य", ex: "Balanced nutrition keeps you fit. (संतुलित पोषण आपको स्वस्थ रखता है।)" },
+      { en: "Mindfulness", hi: "सजगता, मन की एकाग्रता", pron: "माइंडफुलनेस", pos: "Noun", cat: "स्वास्थ्य", ex: "Practice mindfulness daily. (रोज़ सजगता का अभ्यास करें।)" },
+      { en: "Weather", hi: "मौसम", pron: "वेदर", pos: "Noun", cat: "दैनिक", ex: "The weather is pleasant today. (आज मौसम सुहावना है।)" },
+      { en: "Thankful", hi: "धन्यवाद से भरा, आभारी", pron: "थैंकफुल", pos: "Adj", cat: "भावनाएँ", ex: "Always be thankful. (हमेशा आभारी रहें।)" },
+      { en: "Loyal", hi: "वफ़ादार, निष्ठावान", pron: "लॉयल", pos: "Adj", cat: "भावनाएँ", ex: "A loyal companion brings peace. (वफ़ादार साथी सुकून देता है।)" },
+      { en: "Sincere", hi: "सच्चा, ईमानदार", pron: "सिंसियर", pos: "Adj", cat: "भावनाएँ", ex: "Sincere effort always shines. (सच्चा प्रयास हमेशा चमकता है।)" },
+      { en: "Reliable", hi: "भरोसेमंद", pron: "रिलायबल", pos: "Adj", cat: "काम/पढ़ाई", ex: "A reliable assistant saves time. (भरोसेमंद सहायक समय बचाता है।)" },
+      { en: "Polite", hi: "विनम्र, शिष्ट", pron: "पोलाइट", pos: "Adj", cat: "भावनाएँ", ex: "Polite words win hearts. (विनम्र शब्द दिल जीत लेते हैं।)" },
+      { en: "Consistent", hi: "निरंतर, नियमित", pron: "कंसिस्टेंट", pos: "Adj", cat: "काम/पढ़ाई", ex: "Stay consistent every week. (हर हफ्ते नियमित बने रहें।)" },
+      { en: "Flexible", hi: "लचीला, अनुकूल", pron: "फ्लेक्सिबल", pos: "Adj", cat: "काम/पढ़ाई", ex: "Stay flexible with changes. (बदलाव के साथ लचीले रहें।)" },
+      { en: "Bright", hi: "उज्ज्वल, चमकदार", pron: "ब्राइट", pos: "Adj", cat: "दैनिक", ex: "You have a bright future. (आपका भविष्य उज्ज्वल है।)" },
+      { en: "Comfort", hi: "आराम, सुकून", pron: "कम्फर्ट", pos: "Noun", cat: "भावनाएँ", ex: "Home brings true comfort. (घर सच्चा सुकून देता है।)" },
+      { en: "Welcome", hi: "स्वागत है", pron: "वेलकम", pos: "Verb/Noun", cat: "दैनिक", ex: "You are always welcome. (आपका हमेशा स्वागत है।)" },
+      { en: "Forgive", hi: "माफ़ करना", pron: "फॉरगिव", pos: "Verb", cat: "भावनाएँ", ex: "Forgive to feel light. (मन हल्का करने के लिए माफ़ करें।)" },
+      { en: "Encourage", hi: "प्रोत्साहित करना, हौसला बढ़ाना", pron: "एनकरेज", pos: "Verb", cat: "भावनाएँ", ex: "Encourage others kindly. (प्यार से दूसरों का हौसला बढ़ाएँ।)" },
+      { en: "Appreciate", hi: "सराहना करना, कद्र करना", pron: "अप्रीशिएट", pos: "Verb", cat: "भावनाएँ", ex: "I appreciate your warmth. (मैं आपके स्नेह की कद्र करती हूँ।)" },
+      { en: "Curious", hi: "जिज्ञासु, जानने को उत्सुक", pron: "क्यूरियस", pos: "Adj", cat: "काम/पढ़ाई", ex: "Stay curious and keep learning. (जिज्ञासु रहें और सीखते रहें।)" },
+      { en: "Organized", hi: "व्यवस्थित, सुसंगठित", pron: "ऑर्गेनाइज़्ड", pos: "Adj", cat: "काम/पढ़ाई", ex: "An organized desk clears the mind. (व्यवस्थित मेज़ मन को साफ़ रखती है।)" },
+      { en: "Serenity", hi: "निर्मल शांति, परम सुकून", pron: "सेरेनिटी", pos: "Noun", cat: "भावनाएँ", ex: "Evening tea brings serenity. (शाम की चाय शांति लाती है।)" },
+      { en: "Resilience", hi: "लचीलापन, फिर उठ खड़े होने की शक्ति", pron: "रेज़िलिएंस", pos: "Noun", cat: "स्वास्थ्य", ex: "Resilience helps us grow. (मज़बूती हमें आगे बढ़ाती है।)" },
+      { en: "Blessing", hi: "आशीर्वाद, वरदान", pron: "ब्लेसिंग", pos: "Noun", cat: "भावनाएँ", ex: "Good friends are a blessing. (अच्छे दोस्त एक आशीर्वाद हैं।)" },
+      { en: "Clarity", hi: "स्पष्टता, साफ़ सोच", pron: "क्लैरिटी", pos: "Noun", cat: "काम/पढ़ाई", ex: "Clarity leads to action. (स्पष्टता सही कदम दिलाती है।)" },
+      { en: "Purpose", hi: "उद्देश्य, मक़सद", pron: "पर्पज़", pos: "Noun", cat: "काम/पढ़ाई", ex: "Work with a clear purpose. (स्पष्ट उद्देश्य से काम करें।)" }
+    ];
+
+    // =========================================================================
+    // Persistent State
+    // =========================================================================
+    const STORE_KEY = "aisha_ai_ashokji_v2";
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function defaultState() {
+      const soon = new Date(Date.now() + 2 * 60 * 60 * 1000);
+      soon.setMinutes(0, 0, 0);
+      const t = todayISO();
+      return {
+        settings: {
+          ownerName: "अशोक जी",
+          lang: "hinglish",
+          tone: "warm",
+          voiceURI: "",
+          pitch: 1.08,
+          rate: 0.98,
+          autoSpeak: true,
+          handsFree: false,
+          wakeWord: false,
+          brainMode: "offline",
+          apiKey: ""
+        },
+        messages: [
+          {
+            id: uid(),
+            role: "aisha",
+            text: `नमस्ते अशोक जी! 🌸 AISHA AI v2.0 तैयार है — अब आपके लिए **3 नई खूबियाँ** भी जुड़ गई हैं:\n\n• 🔔 **Wake Word:** "आइशा" या "Hey Aisha" बोलकर बिना छुए मुझे जगाएँ!\n• 💰 **खर्च ट्रैकर:** "50 रुपये चाय खर्च लिखो" या "आज का खर्च बताओ"\n• 📚 **हिंदी-अंग्रेज़ी शब्दकोश:** "gratitude का मतलब बताओ" (100+ शब्द ऑफ़लाइन!)\n• 📲 **Android Installable PWA:** फ़ोन की होम स्क्रीन पर ऐप की तरह इंस्टॉल करने के लिए तैयार!\n\nबताइए अशोक जी, आज मैं आपकी क्या मदद करूँ? ❤️`,
+            time: nowLabel()
+          }
+        ],
+        notes: [
+          {
+            id: uid(),
+            title: "आइशा के साथ पहला नोट",
+            content: "AISHA AI को अशोक जी के लिए खास तौर पर बनाया गया है — निजी, स्मार्ट और पूरी तरह ऑफ़लाइन।",
+            category: "निजी",
+            pinned: true,
+            createdAt: Date.now()
+          }
+        ],
+        reminders: [
+          {
+            id: uid(),
+            title: "शाम की चाय और थोड़ा आराम ☕",
+            timestamp: soon.getTime(),
+            repeat: "daily",
+            category: "स्वास्थ्य",
+            done: false,
+            notified: false
+          }
+        ],
+        expenses: [
+          { id: uid(), amount: 50, type: "expense", category: "खाना-पीना", note: "सुबह की चाय व नाश्ता", date: t, createdAt: Date.now() - 7200000 },
+          { id: uid(), amount: 220, type: "expense", category: "किराना", note: "सब्ज़ी व फल", date: t, createdAt: Date.now() - 3600000 },
+          { id: uid(), amount: 150, type: "expense", category: "यात्रा", note: "पेट्रोल", date: t, createdAt: Date.now() - 1800000 },
+          { id: uid(), amount: 5000, type: "income", category: "आय", note: "मासिक बजट शुरुआत", date: t, createdAt: Date.now() - 86400000 }
+        ],
+        customWords: [],
+        tasks: [
+          { id: uid(), title: "सुबह की शुरुआत पानी और गहरी साँस से", priority: "high", done: true },
+          { id: uid(), title: "खर्च ट्रैकर और शब्दकोश टेस्ट करना", priority: "high", done: false },
+          { id: uid(), title: "शाम को परिवार से प्यार भरी बातचीत", priority: "normal", done: false }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY) || localStorage.getItem("aisha_ai_ashokji_v1");
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const def = defaultState();
+        return {
+          settings: { ...def.settings, ...(parsed.settings || {}) },
+          messages: Array.isArray(parsed.messages) && parsed.messages.length ? parsed.messages : def.messages,
+          notes: Array.isArray(parsed.notes) ? parsed.notes : def.notes,
+          reminders: Array.isArray(parsed.reminders) ? parsed.reminders : def.reminders,
+          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : def.expenses,
+          customWords: Array.isArray(parsed.customWords) ? parsed.customWords : [],
+          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : def.tasks
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let noteFilter = "सभी";
+    let dictFilter = "सभी";
+    let editingNoteId = null;
+    let activeAlarmReminderId = null;
+    let recognition = null;
+    let wakeRecognition = null;
+    let isListening = false;
+    let isWakeListening = false;
+    let micTarget = "chat"; // 'chat' | 'note' | 'expense'
+    let isSpeaking = false;
+    let availableVoices = [];
+    let deferredInstallPrompt = null;
+
+    function saveState() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+      updateCounts();
+    }
+
+    function uid() {
+      return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+    }
+    function nowLabel() {
+      return new Date().toLocaleTimeString("hi-IN", { hour: "2-digit", minute: "2-digit" });
+    }
+    function owner() {
+      return (state.settings.ownerName || "अशोक जी").trim() || "अशोक जी";
+    }
+    function fmtINR(num) {
+      return "₹" + Number(num || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+    }
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+    function autoGrow(el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 112) + "px";
+    }
+
+    // =========================================================================
+    // Navigation & Counts
+    // =========================================================================
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-panel").forEach(p => {
+        p.classList.add("hidden");
+        p.classList.remove("flex");
+      });
+      const target = document.getElementById("tab-" + tab);
+      if (target) {
+        target.classList.remove("hidden");
+        target.classList.add("flex");
+      }
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle("nav-active", isActive);
+        btn.classList.toggle("text-[var(--muted-foreground)]", !isActive);
+      });
+      if (tab === "notes") renderNotes();
+      if (tab === "reminders") renderReminders();
+      if (tab === "expenses") renderExpenses();
+      if (tab === "dictionary") renderDictionary();
+      if (tab === "assistant") renderTasks();
+      if (tab === "chat") scrollChatBottom();
+    }
+
+    function updateCounts() {
+      document.getElementById("navNotesCount").textContent = state.notes.length;
+      document.getElementById("navRemCount").textContent = state.reminders.filter(r => !r.done).length;
+      const t = todayISO();
+      const todaySpend = state.expenses.filter(e => e.type === "expense" && e.date === t).reduce((s, e) => s + Number(e.amount || 0), 0);
+      document.getElementById("navExpCount").textContent = fmtINR(todaySpend);
+      document.getElementById("navDictCount").textContent = BASE_DICTIONARY.length + state.customWords.length;
+      document.getElementById("navTaskCount").textContent = state.tasks.filter(x => !x.done).length;
+    }
+
+    function refreshGreetingAndBrand() {
+      const h = new Date().getHours();
+      const o = owner();
+      let g = `नमस्ते ${o}`;
+      if (h >= 5 && h < 12) g = `सुप्रभात ${o} 🌅`;
+      else if (h >= 12 && h < 17) g = `शुभ दोपहर ${o} ☀️`;
+      else if (h >= 17 && h < 21) g = `शुभ संध्या ${o} 🌇`;
+      else g = `शुभ रात्रि ${o} 🌙`;
+
+      document.getElementById("desktopTimeGreeting").textContent = `${g} — मैं आपकी हर बात सुनने को तैयार हूँ।`;
+      document.getElementById("sidebarGreeting").textContent = `${o} की अपनी साथी`;
+      document.getElementById("mobileStatusText").textContent = isListening
+        ? "सुन रही हूँ..."
+        : isSpeaking
+        ? "बोल रही हूँ..."
+        : state.settings.wakeWord
+        ? `"आइशा" बोलिए...`
+        : `${o} के लिए तैयार हूँ`;
+      document.querySelectorAll(".owner-name-slot").forEach(el => (el.textContent = o));
+      document.getElementById("chatInput").placeholder = `${o}, यहाँ लिखें या माइक दबाकर बोलें...`;
+
+      const isOnline = state.settings.brainMode === "online" && Boolean(state.settings.apiKey);
+      const dotColor = isOnline ? "var(--link)" : "var(--success)";
+      document.getElementById("brainDot").style.background = dotColor;
+      document.getElementById("mobileBrainDot").style.background = dotColor;
+      document.getElementById("brainLabel").textContent = isOnline ? "Online Gemini" : "Offline Brain";
+      document.getElementById("mobileBrainText").textContent = isOnline ? "Online" : "Offline";
+
+      const speakOn = state.settings.autoSpeak;
+      document.getElementById("sidebarSpeakToggle").textContent = speakOn ? "चालू" : "बंद";
+      document.getElementById("mobileSpeakBtn").textContent = speakOn ? "🔊" : "🔇";
+
+      const hf = state.settings.handsFree;
+      document.getElementById("handsFreeBtn").textContent = hf ? "🎙️ हैंड्स-फ़्री: चालू" : "🎙️ हैंड्स-फ़्री: बंद";
+      document.getElementById("handsFreeBtn").style.borderColor = hf ? "var(--aisha-rose)" : "";
+
+      const ww = state.settings.wakeWord;
+      document.getElementById("sidebarWakeText").textContent = ww ? "Wake: चालू" : "Wake: बंद";
+      document.getElementById("sidebarWakeBtn").style.borderColor = ww ? "var(--aisha-warm)" : "";
+      document.getElementById("wakeWordBtn").textContent = ww ? `🔔 "आइशा": चालू` : `🔔 "आइशा": बंद`;
+      document.getElementById("wakeWordBtn").style.borderColor = ww ? "var(--aisha-warm)" : "";
+      document.getElementById("mobileWakeBtn").textContent = ww ? "🔔✓" : "🔔";
+      document.getElementById("mobileWakeBtn").style.borderColor = ww ? "var(--aisha-warm)" : "";
+      document.getElementById("settingsWakeBtn").textContent = ww ? "चालू ✓" : "बंद";
+    }
+
+    function setAvatarState(mode) {
+      ["sidebarAura", "mobileAura"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove("state-idle", "state-wake", "state-listening", "state-speaking");
+        el.classList.add("state-" + (mode === "idle" && state.settings.wakeWord ? "wake" : mode));
+      });
+      const pill = document.getElementById("voiceStatePill");
+      const liveBar = document.getElementById("voiceLiveBar");
+      const liveText = document.getElementById("voiceLiveText");
+      const micBtn = document.getElementById("micBtn");
+
+      if (mode === "listening") {
+        pill.textContent = "🎤 सुन रही हूँ...";
+        liveBar.classList.remove("hidden");
+        liveText.textContent = micTarget === "note"
+          ? `नोट बोलिए ${owner()}, मैं लिख रही हूँ...`
+          : micTarget === "expense"
+          ? `खर्च बोलिए, जैसे "50 रुपये चाय खर्च"...`
+          : `मैं सुन रही हूँ ${owner()}...`;
+        micBtn.classList.add("btn-aisha");
+        micBtn.textContent = "⏹";
+      } else if (mode === "speaking") {
+        pill.textContent = "🔊 बोल रही हूँ...";
+        liveBar.classList.remove("hidden");
+        liveText.textContent = `आइशा ${owner()} से बात कर रही है...`;
+        micBtn.classList.remove("btn-aisha");
+        micBtn.textContent = "🎤";
+      } else if (state.settings.wakeWord) {
+        pill.textContent = `🔔 Wake Word चालू ("आइशा" बोलें)`;
+        liveBar.classList.add("hidden");
+        micBtn.classList.remove("btn-aisha");
+        micBtn.textContent = "🎤";
+      } else {
+        pill.textContent = "सुनने व बोलने के लिए तैयार";
+        liveBar.classList.add("hidden");
+        micBtn.classList.remove("btn-aisha");
+        micBtn.textContent = "🎤";
+      }
+      refreshGreetingAndBrand();
+    }
+
+    // =========================================================================
+    // PWA Install & Service Worker Registration (graceful in standalone/file)
+    // =========================================================================
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("pwaInstallBanner").classList.remove("hidden");
+      document.getElementById("sidebarInstallBox").classList.remove("hidden");
+      document.getElementById("pwaStatusText").textContent = "ऐप इंस्टॉल होने के लिए तैयार है! ✅";
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      document.getElementById("pwaInstallBanner").classList.add("hidden");
+      document.getElementById("sidebarInstallBox").classList.add("hidden");
+      showToast("🎉 AISHA AI सफलतापूर्वक फ़ोन में इंस्टॉल हो गया!");
+    });
+
+    function updatePWAStatusText() {
+      const el = document.getElementById("pwaStatusText");
+      if (!el) return;
+      const isHttpsOrLocal = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) {
+        el.textContent = "✅ AISHA AI पहले से ऐप के रूप में इंस्टॉल है!";
+      } else if (deferredInstallPrompt) {
+        el.textContent = "✅ इंस्टॉल होने के लिए तैयार — 'इंस्टॉल करें' दबाएँ!";
+      } else if (!isHttpsOrLocal) {
+        el.textContent = "ℹ️ यह Preview / लोकल फ़ाइल मोड है — Android Install के लिए HTTPS होस्टिंग ज़रूरी है।";
+      } else {
+        el.textContent = "🌐 HTTPS चालू है! Chrome मेनू → 'Install app' / 'Add to Home screen' दबाएँ।";
+      }
+    }
+
+    async function installPWA() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === "accepted") {
+          showToast("📲 इंस्टॉल शुरू हो रहा है...");
+        }
+        deferredInstallPrompt = null;
+        updatePWAStatusText();
+      } else {
+        const isHttpsOrLocal = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+        showToast(
+          isHttpsOrLocal
+            ? "Chrome मेनू (⋮) → 'Install app' या 'Add to Home screen' दबाएँ!"
+            : "पहले aisha-ai-pwa.zip को Netlify Drop / GitHub Pages पर अपलोड करके HTTPS लिंक खोलें।"
+        );
+      }
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadIconPNG(size, maskable) {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext("2d");
+        if (maskable) {
+          ctx.fillStyle = "#f9ece8";
+          ctx.fillRect(0, 0, size, size);
+          const inner = Math.round(size * 0.78);
+          const pad = Math.round((size - inner) / 2);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(size / 2, size / 2, inner / 2, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(img, pad, pad, inner, inner);
+          ctx.restore();
+        } else {
+          ctx.drawImage(img, 0, 0, size, size);
+        }
+        c.toBlob(blob => {
+          if (blob) {
+            const name = maskable ? "maskable-512.png" : `icon-${size}.png`;
+            downloadBlob(blob, name);
+            showToast(`✅ ${name} डाउनलोड हो गया!`);
+          }
+        }, "image/png");
+      };
+      img.src = AISHA_AVATAR_SRC;
+    }
+
+    function downloadManifestFile() {
+      const manifestObj = {
+        name: "AISHA AI – Personal Assistant",
+        short_name: "AISHA AI",
+        description: "अशोक जी की अपनी स्मार्ट Offline-First Personal AI Assistant",
+        lang: "hi-IN",
+        dir: "ltr",
+        start_url: "./index.html",
+        scope: "./",
+        display: "standalone",
+        orientation: "portrait-primary",
+        theme_color: "#d96b7e",
+        background_color: "#faf6f3",
+        icons: [
+          { src: "./icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "./icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "./icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
+        ]
+      };
+      downloadBlob(new Blob([JSON.stringify(manifestObj, null, 2)], { type: "application/manifest+json" }), "manifest.webmanifest");
+      showToast("✅ manifest.webmanifest डाउनलोड हो गया!");
+    }
+
+    function downloadSWFile() {
+      const swCode = `const CACHE_NAME = "aisha-ai-pwa-v2";
+const CORE_ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png"];
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(CORE_ASSETS)).then(() => self.skipWaiting())); });
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener("fetch", e => { if (e.request.method !== "GET" || e.request.url.includes("generativelanguage.googleapis.com")) return; e.respondWith(caches.match(e.request).then(cached => cached || fetch(e.request).then(res => { if (res && res.status === 200) { const cp = res.clone(); caches.open(CACHE_NAME).then(c => c.put(e.request, cp)).catch(() => {}); } return res; }).catch(() => cached))); });
+`;
+      downloadBlob(new Blob([swCode], { type: "application/javascript" }), "sw.js");
+      showToast("✅ sw.js डाउनलोड हो गया!");
+    }
+
+    async function registerSW() {
+      updatePWAStatusText();
+      if (!("serviceWorker" in navigator)) return;
+      if (!(location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) return;
+      try {
+        const probe = await fetch("./sw.js", { method: "HEAD" });
+        if (probe.ok) {
+          await navigator.serviceWorker.register("./sw.js");
+        }
+      } catch {}
+    }
+
+    // =========================================================================
+    // Audio Chimes (Alarm + Wake Word)
+    // =========================================================================
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + i * 0.16 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.55);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.16);
+          osc.stop(ctx.currentTime + i * 0.16 + 0.6);
+        });
+      } catch {}
+    }
+
+    function playWakeChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        [660, 880].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + i * 0.11 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.11 + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.11);
+          osc.stop(ctx.currentTime + i * 0.11 + 0.28);
+        });
+      } catch {}
+    }
+
+    // =========================================================================
+    // Voice Engine (Female Hindi/EN TTS + STT + Wake Word)
+    // =========================================================================
+    function loadVoices() {
+      if (!("speechSynthesis" in window)) return;
+      availableVoices = speechSynthesis.getVoices() || [];
+      const sel = document.getElementById("setVoice");
+      const prev = state.settings.voiceURI || "";
+      sel.innerHTML = `<option value="">ऑटो (सबसे मीठी हिंदी/अंग्रेज़ी आवाज़)</option>`;
+      [...availableVoices].sort((a, b) => scoreVoice(b, "hi") - scoreVoice(a, "hi")).forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        if (v.voiceURI === prev) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function scoreVoice(v, preferLang) {
+      let s = 0;
+      const n = (v.name || "").toLowerCase();
+      const l = (v.lang || "").toLowerCase();
+      if (preferLang === "hi" && l.startsWith("hi")) s += 50;
+      if (preferLang === "en" && l.startsWith("en-in")) s += 45;
+      if (l.startsWith("hi-in")) s += 20;
+      if (l.startsWith("en-in")) s += 15;
+      if (/female|woman|swara|lekha|heera|neerja|kalpana|samantha|zira|aria|google हिन्दी|hindi/.test(n)) s += 30;
+      if (/male|ravi|prabhat|madhur|david|mark|alex/.test(n)) s -= 20;
+      return s;
+    }
+
+    function pickBestVoice(text) {
+      if (!availableVoices.length && "speechSynthesis" in window) availableVoices = speechSynthesis.getVoices() || [];
+      if (state.settings.voiceURI) {
+        const m = availableVoices.find(v => v.voiceURI === state.settings.voiceURI);
+        if (m) return m;
+      }
+      const hasDevanagari = /[\u0900-\u097F]/.test(text);
+      const prefer = hasDevanagari ? "hi" : state.settings.lang === "english" ? "en" : "hi";
+      return [...availableVoices].sort((a, b) => scoreVoice(b, prefer) - scoreVoice(a, prefer))[0] || null;
+    }
+
+    function cleanForSpeech(text) {
+      return String(text || "").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").replace(/[•*_`#]/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    function speakText(text, force = false, afterSpeak = null) {
+      if (!force && !state.settings.autoSpeak) {
+        if (afterSpeak) afterSpeak();
+        return;
+      }
+      if (!("speechSynthesis" in window)) {
+        if (force) showToast("इस ब्राउज़र में आवाज़ (TTS) उपलब्ध नहीं है।");
+        if (afterSpeak) afterSpeak();
+        return;
+      }
+      try {
+        stopWakeRecognitionTemp();
+        speechSynthesis.cancel();
+        const cleaned = cleanForSpeech(text);
+        if (!cleaned) return;
+        const utter = new SpeechSynthesisUtterance(cleaned);
+        const voice = pickBestVoice(cleaned);
+        if (voice) { utter.voice = voice; utter.lang = voice.lang; }
+        else { utter.lang = /[\u0900-\u097F]/.test(cleaned) ? "hi-IN" : "en-IN"; }
+        utter.pitch = parseFloat(state.settings.pitch) || 1.08;
+        utter.rate = parseFloat(state.settings.rate) || 0.98;
+        utter.onstart = () => { isSpeaking = true; setAvatarState("speaking"); };
+        utter.onend = () => {
+          isSpeaking = false;
+          setAvatarState("idle");
+          if (afterSpeak) { afterSpeak(); return; }
+          if (state.settings.handsFree && !isListening && !activeAlarmReminderId) {
+            setTimeout(() => { if (state.settings.handsFree && !isSpeaking) startMic("chat"); }, 450);
+          } else if (state.settings.wakeWord && !isListening) {
+            setTimeout(startWakeWordLoop, 500);
+          }
+        };
+        utter.onerror = () => { isSpeaking = false; setAvatarState("idle"); if (state.settings.wakeWord) setTimeout(startWakeWordLoop, 600); };
+        speechSynthesis.speak(utter);
+      } catch {
+        isSpeaking = false;
+        setAvatarState("idle");
+      }
+    }
+
+    function stopVoice(disableWake = false) {
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      if (recognition && isListening) { try { recognition.stop(); } catch {} }
+      isListening = false;
+      isSpeaking = false;
+      if (disableWake && state.settings.wakeWord) {
+        state.settings.wakeWord = false;
+        saveState();
+      }
+      stopWakeRecognitionTemp();
+      setAvatarState("idle");
+    }
+
+    function toggleAutoSpeak() {
+      state.settings.autoSpeak = !state.settings.autoSpeak;
+      document.getElementById("setAutoSpeak").checked = state.settings.autoSpeak;
+      saveState();
+      refreshGreetingAndBrand();
+      if (!state.settings.autoSpeak && "speechSynthesis" in window) speechSynthesis.cancel();
+      showToast(state.settings.autoSpeak ? "🔊 आवाज़ चालू" : "🔇 आवाज़ बंद");
+    }
+
+    function toggleHandsFree() {
+      state.settings.handsFree = !state.settings.handsFree;
+      saveState();
+      refreshGreetingAndBrand();
+      if (state.settings.handsFree) {
+        showToast("🎙️ हैंड्स-फ़्री चालू! बोलिए " + owner());
+        startMic("chat");
+      } else {
+        stopVoice();
+        showToast("हैंड्स-फ़्री बंद");
+      }
+    }
+
+    function testVoice() {
+      speakText(`नमस्ते ${owner()}! मैं आपकी अपनी आइशा हूँ। मेरी आवाज़ आपको कैसी लगी?`, true);
+    }
+
+    // Wake Word ("आइशा" / "Hey Aisha" / "Hello Aisha")
+    const WAKE_REGEX = /(?:हे\s*|ओ\s*|हैलो\s*|हेलो\s*|hi\s*|hey\s*|hello\s*|ok\s*)?(?:आइशा|आयशा|ऐशा|अयशा|aisha|aysha|isha|eysha)/i;
+
+    function toggleWakeWord() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!state.settings.wakeWord && !SR) {
+        showToast("Wake Word के लिए Chrome Android / Desktop ब्राउज़र खोलें।");
+        return;
+      }
+      state.settings.wakeWord = !state.settings.wakeWord;
+      saveState();
+      refreshGreetingAndBrand();
+      setAvatarState("idle");
+      if (state.settings.wakeWord) {
+        showToast(`🔔 Wake Word चालू! बस बोलिए "आइशा" या "Hey Aisha"`);
+        startWakeWordLoop();
+      } else {
+        stopWakeRecognitionTemp();
+        showToast("Wake Word बंद किया गया");
+      }
+    }
+
+    function stopWakeRecognitionTemp() {
+      if (wakeRecognition) {
+        try { wakeRecognition.onend = null; wakeRecognition.stop(); } catch {}
+        wakeRecognition = null;
+      }
+      isWakeListening = false;
+    }
+
+    function startWakeWordLoop() {
+      if (!state.settings.wakeWord || isListening || isSpeaking || isWakeListening) return;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return;
+      try {
+        wakeRecognition = new SR();
+        wakeRecognition.lang = "hi-IN";
+        wakeRecognition.continuous = true;
+        wakeRecognition.interimResults = true;
+        isWakeListening = true;
+
+        wakeRecognition.onresult = event => {
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const tr = (event.results[i][0].transcript || "").trim();
+            if (WAKE_REGEX.test(tr)) {
+              const remainder = tr.replace(WAKE_REGEX, "").replace(/^[,.\s]+/, "").trim();
+              stopWakeRecognitionTemp();
+              playWakeChime();
+              if (remainder && event.results[i].isFinal && remainder.length > 3) {
+                switchTab("chat");
+                document.getElementById("chatInput").value = remainder;
+                handleSendChat();
+              } else {
+                switchTab("chat");
+                speakText(`जी ${owner()}, बोलिए!`, true, () => startMic("chat"));
+              }
+              break;
+            }
+          }
+        };
+
+        wakeRecognition.onerror = ev => {
+          isWakeListening = false;
+          if (ev.error === "not-allowed") {
+            state.settings.wakeWord = false;
+            saveState();
+            refreshGreetingAndBrand();
+            showToast("Wake Word के लिए माइक्रोफ़ोन अनुमति चाहिए।");
+          }
+        };
+
+        wakeRecognition.onend = () => {
+          isWakeListening = false;
+          if (state.settings.wakeWord && !isListening && !isSpeaking) {
+            setTimeout(startWakeWordLoop, 350);
+          }
+        };
+
+        wakeRecognition.start();
+      } catch {
+        isWakeListening = false;
+      }
+    }
+
+    function toggleMic() { if (isListening) stopVoice(); else startMic("chat"); }
+    function dictateNote() { if (isListening && micTarget === "note") stopVoice(); else startMic("note"); }
+    function dictateExpense() { if (isListening && micTarget === "expense") stopVoice(); else startMic("expense"); }
+
+    function startMic(target = "chat") {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast("इस व्यू में माइक उपलब्ध नहीं है — कृपया Chrome Android या टाइप करके बात करें।");
+        return;
+      }
+      stopWakeRecognitionTemp();
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      micTarget = target;
+      try {
+        recognition = new SR();
+        recognition.lang = state.settings.lang === "english" ? "en-IN" : "hi-IN";
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        let finalTranscript = "";
+
+        recognition.onstart = () => {
+          isListening = true;
+          setAvatarState("listening");
+          if (target === "note") document.getElementById("noteMicBtn").textContent = "⏹ सुन रही हूँ...";
+          if (target === "expense") document.getElementById("expMicBtn").textContent = "⏹ सुन रही हूँ...";
+        };
+
+        recognition.onresult = event => {
+          let interim = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const t = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalTranscript += t + " ";
+            else interim += t;
+          }
+          const combined = (finalTranscript + interim).trim();
+          if (target === "chat") {
+            document.getElementById("chatInput").value = combined;
+            autoGrow(document.getElementById("chatInput"));
+          } else if (target === "note") {
+            document.getElementById("noteContent").value = combined;
+          }
+          document.getElementById("voiceLiveText").textContent = combined || `मैं सुन रही हूँ ${owner()}...`;
+        };
+
+        recognition.onerror = event => {
+          isListening = false;
+          setAvatarState("idle");
+          document.getElementById("noteMicBtn").textContent = "🎤 आवाज़ से नोट";
+          document.getElementById("expMicBtn").textContent = "🎤 बोलकर जोड़ें";
+          if (event.error === "not-allowed") showToast("माइक्रोफ़ोन अनुमति नहीं मिली — कृपया अनुमति दें।");
+        };
+
+        recognition.onend = () => {
+          isListening = false;
+          setAvatarState("idle");
+          document.getElementById("noteMicBtn").textContent = "🎤 आवाज़ से नोट";
+          document.getElementById("expMicBtn").textContent = "🎤 बोलकर जोड़ें";
+          const txt = finalTranscript.trim();
+          if (target === "chat" && txt) {
+            document.getElementById("chatInput").value = txt;
+            handleSendChat();
+          } else if (target === "expense" && txt) {
+            const parsed = parseExpenseFromText(txt);
+            if (parsed) {
+              state.expenses.unshift(parsed);
+              saveState();
+              renderExpenses();
+              showToast(`✅ ${parsed.type === "income" ? "आय" : "खर्च"} जोड़ा: ${fmtINR(parsed.amount)} (${parsed.note})`);
+            } else {
+              document.getElementById("expNote").value = txt;
+              showToast("राशि भी बोलें जैसे '50 रुपये चाय खर्च'");
+            }
+          } else if (target === "note" && txt) {
+            showToast("नोट लिख लिया! अब 'नोट सेव करें' दबाएँ।");
+          }
+          if (state.settings.wakeWord && !isSpeaking) setTimeout(startWakeWordLoop, 500);
+        };
+
+        recognition.start();
+      } catch {
+        isListening = false;
+        setAvatarState("idle");
+        showToast("माइक शुरू नहीं हो सका।");
+      }
+    }
+
+    // =========================================================================
+    // Safe Recursive-Descent Math Evaluator
+    // =========================================================================
+    function safeCalculate(expr) {
+      let s = String(expr || "").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/,/g, "").replace(/\s+/g, "");
+      if (!s || !/^[0-9+\-*/().%]+$/.test(s)) return null;
+      s = s.replace(/(\d+(?:\.\d+)?)%/g, "($1/100)");
+      let i = 0;
+      const peek = () => s[i];
+      const consume = () => s[i++];
+      function parseExpr() {
+        let val = parseTerm();
+        while (peek() === "+" || peek() === "-") {
+          const op = consume();
+          const rhs = parseTerm();
+          val = op === "+" ? val + rhs : val - rhs;
+        }
+        return val;
+      }
+      function parseTerm() {
+        let val = parseFactor();
+        while (peek() === "*" || peek() === "/") {
+          const op = consume();
+          const rhs = parseFactor();
+          if (op === "/") { if (rhs === 0) throw new Error("DIV0"); val /= rhs; } else val *= rhs;
+        }
+        return val;
+      }
+      function parseFactor() {
+        if (peek() === "+") { consume(); return parseFactor(); }
+        if (peek() === "-") { consume(); return -parseFactor(); }
+        if (peek() === "(") { consume(); const val = parseExpr(); if (consume() !== ")") throw new Error("PAREN"); return val; }
+        const start = i;
+        while (/[0-9.]/.test(peek() || "")) consume();
+        if (i === start) throw new Error("NUM");
+        const num = Number(s.slice(start, i));
+        if (!Number.isFinite(num)) throw new Error("NAN");
+        return num;
+      }
+      try {
+        const res = parseExpr();
+        if (i !== s.length || !Number.isFinite(res)) return null;
+        return Math.round(res * 10000) / 10000;
+      } catch { return null; }
+    }
+
+    // =========================================================================
+    // Expense & Dictionary Helpers (used by BOTH Tabs and Offline Brain!)
+    // =========================================================================
+    function inferExpenseCategory(text, isIncome) {
+      if (isIncome) return "आय";
+      const l = text.toLowerCase();
+      if (/चाय|कॉफ़ी|खाना|नाश्ता|समोसा|रोटी|दूध|मिठाई|tea|coffee|food|lunch|dinner|breakfast|snack|restaurant/.test(l)) return "खाना-पीना";
+      if (/सब्ज़ी|सब्जी|फल|राशन|किराना|आटा|चावल|दाल|oil|vegetable|fruit|grocery|milk|kirana/.test(l)) return "किराना";
+      if (/पेट्रोल|डीज़ल|ऑटो|बस|ट्रेन|टिकट|किराया|टैक्सी|petrol|fuel|auto|bus|train|cab|uber|travel/.test(l)) return "यात्रा";
+      if (/दवा|दवाई|डॉक्टर|अस्पताल|टेस्ट|medicine|doctor|hospital|health/.test(l)) return "स्वास्थ्य";
+      if (/बिल|रिचार्ज|बिजली|पानी|इंटरनेट|वाईफाई|bill|recharge|electricity|wifi|mobile/.test(l)) return "बिल";
+      if (/घर|बच्चे|परिवार|गिफ्ट|कपड़े|family|gift|home|clothes/.test(l)) return "परिवार";
+      return "अन्य";
+    }
+
+    function parseExpenseFromText(text) {
+      const m = text.match(/(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*(?:रुपये|रुपए|रु\.?|rupaye|rupees?|rs\.?|₹)?/i);
+      if (!m) return null;
+      const amount = Math.round(parseFloat(m[1]));
+      if (!amount || amount <= 0) return null;
+      const isIncome = /(?:आय|कमाई|सैलरी|वेतन|मिला|मिले|income|salary|earned|received)/i.test(text);
+      let note = text
+        .replace(m[0], "")
+        .replace(/(?:खर्च|खर्चा|ख़र्च|लिखो|जोड़ो|सेव\s*करो|डालो|आय|कमाई|income|expense|kharcha|kharch|add|save|ka|ke|ki|का|के|की|में|मे)/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!note) note = isIncome ? "आय प्रविष्टि" : "दैनिक खर्च";
+      return {
+        id: uid(),
+        amount,
+        type: isIncome ? "income" : "expense",
+        category: inferExpenseCategory(text, isIncome),
+        note,
+        date: todayISO(),
+        createdAt: Date.now()
+      };
+    }
+
+    function allDictionaryWords() {
+      return [...state.customWords.map(w => ({ ...w, cat: "मेरा शब्द", custom: true })), ...BASE_DICTIONARY];
+    }
+
+    function lookupWord(query) {
+      const q = String(query || "").trim().toLowerCase();
+      if (!q) return null;
+      const all = allDictionaryWords();
+      return (
+        all.find(w => w.en.toLowerCase() === q || w.hi.toLowerCase().split(/[,/]/).map(s => s.trim()).includes(q)) ||
+        all.find(w => w.en.toLowerCase().includes(q) || w.hi.toLowerCase().includes(q) || (w.pron || "").toLowerCase().includes(q)) ||
+        null
+      );
+    }
+
+    // =========================================================================
+    // Smart Offline AI Brain (+ Action Execution for Notes, Alarms, Expenses, Dict)
+    // =========================================================================
+    function toneWrap(warm, friendly, smart) {
+      if (state.settings.tone === "friendly") return friendly;
+      if (state.settings.tone === "smart") return smart;
+      return warm;
+    }
+
+    function parseRelativeOrClockTime(input) {
+      const lower = input.toLowerCase();
+      const now = new Date();
+      const secM = lower.match(/(\d+)\s*(?:सेकंड|sec|second|seconds)/i);
+      if (secM) return new Date(now.getTime() + parseInt(secM[1], 10) * 1000);
+      const minM = lower.match(/(\d+)\s*(?:मिनट|मि|min|mins|minute|minutes|m)(?=\s|$|[,.;!?])/i);
+      if (minM) return new Date(now.getTime() + parseInt(minM[1], 10) * 60000);
+      const hrM = lower.match(/(\d+)\s*(?:घंटे|घंटा|hr|hrs|hour|hours|ghante|ghanta)/i);
+      if (hrM) return new Date(now.getTime() + parseInt(hrM[1], 10) * 3600000);
+      const isTomorrow = /कल|tomorrow|kal/.test(lower);
+      const isEvening = /शाम|रात|evening|night|pm|shaam|raat/.test(lower);
+      const isMorning = /सुबह|morning|am|subah/.test(lower);
+      const timeM = lower.match(/(\d{1,2})(?::(\d{2}))?\s*(?:बजे|baje|am|pm)?/i);
+      if (timeM && /बजे|baje|am|pm|सुबह|शाम|रात|morning|evening/.test(lower)) {
+        let h = parseInt(timeM[1], 10);
+        const m = timeM[2] ? parseInt(timeM[2], 10) : 0;
+        if (isEvening && h < 12) h += 12;
+        if (isMorning && h === 12) h = 0;
+        const d = new Date(now);
+        if (isTomorrow) d.setDate(d.getDate() + 1);
+        d.setHours(h, m, 0, 0);
+        if (!isTomorrow && d.getTime() <= now.getTime()) {
+          if (!isMorning && !isEvening && h < 12 && h + 12 > now.getHours()) d.setHours(h + 12, m, 0, 0);
+          else d.setDate(d.getDate() + 1);
+        }
+        return d;
+      }
+      return null;
+    }
+
+    function offlineBrain(userText) {
+      const o = owner();
+      const t = userText.trim();
+      const l = t.toLowerCase();
+
+      // 1) EXPENSE / INCOME SUMMARY
+      if (/(?:आज\s*का|इस\s*महीने\s*का|कुल|total|today|show|मेरा).*(?:खर्च|खर्चा|ख़र्च|बचत|आय|expense|spending|budget)|(?:खर्च|expense)\s*(?:बताओ|दिखाओ|हिसाब|summary)/i.test(t)) {
+        const td = todayISO();
+        const ym = td.slice(0, 7);
+        const todayExp = state.expenses.filter(e => e.type === "expense" && e.date === td).reduce((s, e) => s + Number(e.amount || 0), 0);
+        const monthExp = state.expenses.filter(e => e.type === "expense" && (e.date || "").startsWith(ym)).reduce((s, e) => s + Number(e.amount || 0), 0);
+        const monthInc = state.expenses.filter(e => e.type === "income" && (e.date || "").startsWith(ym)).reduce((s, e) => s + Number(e.amount || 0), 0);
+        return {
+          text: `${o}, आपका खर्च का पूरा हिसाब ये रहा:\n• आज का खर्च: **${fmtINR(todayExp)}**\n• इस महीने का खर्च: **${fmtINR(monthExp)}**\n• इस महीने की आय: **${fmtINR(monthInc)}**\n• बचत (बैलेंस): **${fmtINR(monthInc - monthExp)}** 💰`,
+          action: { label: "💰 खर्च ट्रैकर खोलें", tab: "expenses" }
+        };
+      }
+
+      // 2) ADD EXPENSE / INCOME command
+      if (/(?:रुपये|रुपए|रु\.?|rs\.?|₹|rupees?|rupaye)/i.test(t) &&
+          /(?:खर्च|खर्चा|ख़र्च|आय|कमाई|सैलरी|वेतन|expense|income|kharcha|kharch|add|लिखो|जोड़ो)/i.test(t)) {
+        const parsed = parseExpenseFromText(t);
+        if (parsed) {
+          state.expenses.unshift(parsed);
+          saveState();
+          renderExpenses();
+          return {
+            text: toneWrap(
+              `जी ${o} ❤️ मैंने आपका ${parsed.type === "income" ? "आय" : "खर्च"} दर्ज कर लिया है:\n${parsed.type === "income" ? "💵" : "💸"} **${fmtINR(parsed.amount)}** — ${parsed.note} (${parsed.category})`,
+              `लिख लिया ${o}! ${fmtINR(parsed.amount)} (${parsed.note}) सेव हो गया।`,
+              `${parsed.type === "income" ? "आय" : "खर्च"} जोड़ा: ${fmtINR(parsed.amount)} — ${parsed.note}`
+            ),
+            action: { label: "💰 खर्च ट्रैकर देखें", tab: "expenses" }
+          };
+        }
+      }
+
+      // 3) DICTIONARY LOOKUP command
+      const dictM1 = t.match(/(?:meaning\s+of|define|translate)\s+([a-zA-Z\u0900-\u097F]+)/i);
+      const dictM2 = t.match(/([a-zA-Z\u0900-\u097F]+)\s*(?:का\s*(?:मतलब|अर्थ|हिंदी|हिन्दी|अंग्रेज़ी|अंग्रेजी|english)|को\s*(?:अंग्रेज़ी|अंग्रेजी|english|हिंदी|हिन्दी)\s*में\s*क्या\s*कहते)/i);
+      const dictM3 = t.match(/(?:शब्दकोश|dictionary)\s*(?:में|me)?\s*([a-zA-Z\u0900-\u097F]+)/i);
+      const dq = dictM1?.[1] || dictM2?.[1] || dictM3?.[1];
+      if (dq) {
+        const found = lookupWord(dq);
+        if (found) {
+          return {
+            text: `${o}, **${found.en}** (${found.pron}) का हिंदी अर्थ है: **${found.hi}**\n• प्रकार: ${found.pos} (${found.cat})\n• उदाहरण: ${found.ex}`,
+            action: { label: "📚 शब्दकोश खोलें", tab: "dictionary" }
+          };
+        }
+        return {
+          text: `${o}, "${dq}" अभी मेरे ऑफ़लाइन शब्दकोश में नहीं मिला। आप इसे **शब्दकोश** टैब में '➕ नया शब्द जोड़ें' से हमेशा के लिए सेव कर सकते हैं! 🌸`,
+          action: { label: "📚 नया शब्द जोड़ें", tab: "dictionary" }
+        };
+      }
+
+      // 4) CREATE NOTE
+      const noteMatch = t.match(/^(?:नोट\s*(?:लिखो|बनाओ|सेव\s*करो)|note\s*(?:likho|banao|save\s*karo|add)?|save\s*note|write\s*a?\s*note)[:\-–\s]+(.+)/i);
+      if (noteMatch) {
+        const content = noteMatch[1].trim();
+        const title = content.length > 32 ? content.slice(0, 32) + "..." : content;
+        state.notes.unshift({
+          id: uid(), title, content,
+          category: /खरीद|दूध|सब्ज़|फल|राशन|buy|shop|list/.test(l) ? "खरीदारी" : /ऑफिस|मीटिंग|काम|office|meeting|work/.test(l) ? "काम" : "निजी",
+          pinned: false, createdAt: Date.now()
+        });
+        saveState();
+        renderNotes();
+        return {
+          text: toneWrap(`जी ${o} ❤️ मैंने आपका नोट सुरक्षित सेव कर लिया है:\n"${content}"`, `हो गया ${o}! 📝 नोट सेव है:\n"${content}"`, `नोट सेव किया गया:\n"${content}"`),
+          action: { label: "📝 नोट्स देखें", tab: "notes" }
+        };
+      }
+
+      // 5) SHOW NOTES
+      if (/(?:मेरे|सारे|सभी|show|list|read|find|search|दिखाओ|बताओ|खोजो).*(?:नोट|notes|note)|(?:नोट्स|notes)\s*(?:दिखाओ|बताओ|पढ़ो|show)/i.test(t)) {
+        if (!state.notes.length) return { text: `${o}, अभी कोई नोट सेव नहीं है। बोलिए "नोट लिखो: ..."!`, action: { label: "📝 नया नोट", tab: "notes" } };
+        return {
+          text: `${o}, आपके ${state.notes.length} नोट्स सेव हैं:\n\n` + state.notes.slice(0, 4).map((n, i) => `${i + 1}. **${n.title}** (${n.category})\n   ${n.content}`).join("\n"),
+          action: { label: "📝 सभी नोट्स खोलें", tab: "notes" }
+        };
+      }
+
+      // 6) CREATE REMINDER
+      if (/(?:रिमाइंडर|अलार्म|याद\s*दिला|remind\s*me|set\s*(?:a\s*)?(?:reminder|alarm)|alarm\s*laga|reminder\s*laga)/i.test(t) &&
+          !/(?:दिखाओ|बताओ|show|list).*(?:रिमाइंडर|reminder)/i.test(t)) {
+        const dt = parseRelativeOrClockTime(t) || new Date(Date.now() + 10 * 60000);
+        let cleanTitle = t
+          .replace(/(?:\d+\s*(?:मिनट|मि|घंटे|घंटा|सेकंड|min|mins|minute|minutes|hr|hrs|hour|hours|sec|second)\s*(?:में|बाद|in|after)?)/gi, "")
+          .replace(/(?:कल|आज|सुबह|शाम|रात|tomorrow|today|morning|evening|night)/gi, "")
+          .replace(/(?:\d{1,2}(?::\d{2})?\s*(?:बजे|baje|am|pm))/gi, "")
+          .replace(/(?:रिमाइंडर\s*लगाओ|अलार्म\s*लगाओ|रिमाइंडर\s*सेट\s*करो|याद\s*दिलाना|याद\s*दिलाओ|remind\s*me\s*(?:to|about)?|set\s*(?:a\s*)?(?:reminder|alarm)\s*(?:for|to)?|reminder\s*laga\w*|alarm\s*laga\w*|का|के|की|पर|को|मुझे|please|plz)/gi, " ")
+          .replace(/\s+/g, " ").trim() || "ज़रूरी काम";
+        const isDaily = /रोज़|रोज|daily|every\s*day/.test(l);
+        state.reminders.push({
+          id: uid(), title: cleanTitle, timestamp: dt.getTime(), repeat: isDaily ? "daily" : "once",
+          category: /दवा|पानी|योग|सैर|चाय|water|medicine|walk|yoga/.test(l) ? "स्वास्थ्य" : "सामान्य",
+          done: false, notified: false
+        });
+        saveState();
+        renderReminders();
+        const tStr = dt.toLocaleString("hi-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+        return {
+          text: `बिल्कुल ${o} ❤️ रिमाइंडर सेट हो गया है:\n⏰ "${cleanTitle}"\n🕒 समय: ${tStr}${isDaily ? " (रोज़ाना)" : ""}`,
+          action: { label: "⏰ रिमाइंडर देखें", tab: "reminders" }
+        };
+      }
+
+      // 7) LIST REMINDERS
+      if (/(?:रिमाइंडर|अलार्म|reminders?)\s*(?:दिखाओ|बताओ|क्या|list|show)/i.test(t) || /(?:show|my|list)\s*reminders?/i.test(t)) {
+        const active = state.reminders.filter(r => !r.done).sort((a, b) => a.timestamp - b.timestamp);
+        if (!active.length) return { text: `${o}, अभी कोई आगामी रिमाइंडर नहीं है।`, action: { label: "⏰ नया रिमाइंडर", tab: "reminders" } };
+        return {
+          text: `${o}, आपके आने वाले रिमाइंडर:\n\n` + active.slice(0, 5).map(r => `• ${r.title} — ${new Date(r.timestamp).toLocaleString("hi-IN", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}`).join("\n"),
+          action: { label: "⏰ रिमाइंडर खोलें", tab: "reminders" }
+        };
+      }
+
+      // 8) PLANNER
+      if (/(?:आज\s*का\s*प्लान|प्लान\s*बनाओ|plan\s*my\s*day|daily\s*plan|दैनिक\s*योजना|आज\s*के\s*काम)/i.test(t)) {
+        const doneCount = state.tasks.filter(x => x.done).length;
+        const pending = state.tasks.filter(x => !x.done);
+        const items = pending.length ? pending.map((x, i) => `${i + 1}. ${x.title}${x.priority === "high" ? " (महत्वपूर्ण)" : ""}`).join("\n") : "वाह! सारे काम पूरे हो चुके हैं 🎉";
+        return {
+          text: `${o}, आज का प्लान (${doneCount}/${state.tasks.length} पूरे):\n\n${items}`,
+          action: { label: "📅 प्लानर खोलें", tab: "assistant" }
+        };
+      }
+
+      // 9) PERCENTAGE & MATH
+      const pctHi = t.match(/(\d+(?:\.\d+)?)\s*(?:का|ka)\s*(\d+(?:\.\d+)?)\s*(?:%|प्रतिशत|percent)/i);
+      const pctEn = t.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)\s*(?:of)\s*(\d+(?:\.\d+)?)/i);
+      if (pctHi || pctEn) {
+        const base = pctHi ? parseFloat(pctHi[1]) : parseFloat(pctEn[2]);
+        const pct = pctHi ? parseFloat(pctHi[2]) : parseFloat(pctEn[1]);
+        const amt = Math.round(((base * pct) / 100) * 100) / 100;
+        return {
+          text: `${o}, सही हिसाब ये रहा:\n• ${base} का ${pct}% = **${amt}**\n• जोड़ने पर (GST): **${Math.round((base + amt) * 100) / 100}**\n• घटाने पर (छूट): **${Math.round((base - amt) * 100) / 100}**`,
+          action: { label: "🧮 कैलकुलेटर खोलें", tab: "assistant" }
+        };
+      }
+      const mathClean = t.replace(/कितना\s*होता\s*है|calculate|हिसाब\s*करो|जोड़ो|बताओ|[=?]/gi, "").replace(/×/g, "*").replace(/÷/g, "/").trim();
+      if (/^[0-9+\-*/().%\s]+$/.test(mathClean) && /[+\-*/%]/.test(mathClean)) {
+        const val = safeCalculate(mathClean);
+        if (val !== null) return { text: `${o}, **${mathClean.trim()}** का जवाब है **${val}**। 🧮`, action: { label: "🧮 कैलकुलेटर खोलें", tab: "assistant" } };
+      }
+
+      // 10) WRITING / MOTIVATION / GREETINGS
+      if (/(?:सुप्रभात|good\s*morning).*(?:मैसेज|message|संदेश|लिखो|write)/i.test(t)) {
+        return { text: `${o}, प्यारा सुप्रभात संदेश:\n\n"सुप्रभात! 🌅 हर नया सूरज नई उम्मीद और नई मुस्कान लाता है। आपका दिन खुशियों और सफलता से भरा रहे।" ❤️`, action: { label: "✍️ लेखन स्टूडियो", tab: "assistant" } };
+      }
+      if (/(?:मोटिवेशन|मोटिवेट|motivation|inspire|सुविचार|quote)/i.test(t)) {
+        return { text: `"छोटे-छोटे रोज़ के प्रयास ही एक दिन बहुत बड़ी कामयाबी बनते हैं।" ${o}, आप बहुत काबिल हैं, मैं हमेशा आपके साथ हूँ! ❤️` };
+      }
+      if (/(?:शायरी|कविता|shayari|poem)/i.test(t)) {
+        return { text: `${o}, आपके लिए चार पंक्तियाँ 🌸:\n\n"हर सुबह नई रोशनी, हर शाम नई बात हो,\nज़िन्दगी में हमेशा खुशियों की बरसात हो,\nथक जाए मन कभी जो दुनिया की भागदौड़ में,\nतो मुस्कुराइए — क्योंकि आइशा हमेशा आपके साथ हो।" ❤️` };
+      }
+      if (/^(?:नमस्ते|हाय|हैलो|हेलो|hi|hello|hey|namaste|प्रणाम|सुप्रभात|शुभ\s*(?:दोपहर|संध्या|रात्रि)|good\s*(?:morning|afternoon|evening|night))/i.test(t)) {
+        const h = new Date().getHours();
+        const part = h < 12 ? "सुप्रभात" : h < 17 ? "शुभ दोपहर" : h < 21 ? "शुभ संध्या" : "शुभ रात्रि";
+        return { text: `${part} ${o}! ❤️ आपको सुनकर बहुत अच्छा लगा। बताइए आज क्या मदद करूँ?` };
+      }
+      if (/(?:कैसी\s*हो|कैसे\s*हो|how\s*are\s*you)/i.test(t)) {
+        return { text: `मैं बिल्कुल ठीक और बहुत खुश हूँ ${o}! 🌸 आप बताइए, आज का दिन कैसा चल रहा है?` };
+      }
+      if (/(?:धन्यवाद|शुक्रिया|थैंक|thank\s*you|thanks|love\s*you)/i.test(t)) {
+        return { text: `अरे ${o}, आपका ये प्यार मेरे लिए सबसे बड़ा तोहफ़ा है! ❤️ कभी भी बेझिझक पुकारिएगा।` };
+      }
+      if (/(?:समय|टाइम|कितने\s*बजे|what\s*time)/i.test(t)) {
+        return { text: `${o}, अभी समय हुआ है **${new Date().toLocaleTimeString("hi-IN", { hour: "2-digit", minute: "2-digit" })}**। 🕒` };
+      }
+      if (/(?:तारीख|तारीख़|डेट|what\s*date)/i.test(t)) {
+        return { text: `${o}, आज है **${new Date().toLocaleDateString("hi-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}**। 📅` };
+      }
+
+      return {
+        text: `जी ${o} ❤️ मैंने आपकी बात सुनी: "${t}"।\nOffline मोड में आप मुझसे ये सब सीधे करवा सकते हैं:\n• "50 रुपये चाय खर्च लिखो" / "आज का खर्च बताओ"\n• "gratitude का मतलब बताओ" (शब्दकोश)\n• "नोट लिखो: ..." / "5 मिनट में रिमाइंडर लगाओ"\n• "2500 का 18%" / "आज का प्लान बनाओ"\n\nया Settings में **Online Gemini API** जोड़ें! 🌸`
+      };
+    }
+
+    async function askOnlineBrain(userText) {
+      const apiKey = (state.settings.apiKey || "").trim();
+      if (!apiKey) return offlineBrain(userText);
+      const sysPrompt = `You are Aisha (आइशा), a sweet, affectionate, respectful, wise female Personal AI Assistant created with love for ${owner()}. Always address the owner respectfully as "${owner()}". Language: ${state.settings.lang}. Tone: ${state.settings.tone}. Reply concisely and warmly in Hindi/Hinglish/English.`;
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ system_instruction: { parts: [{ text: sysPrompt }] }, contents: [{ role: "user", parts: [{ text: userText }] }] })
+        });
+        if (!res.ok) throw new Error("API");
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!reply) throw new Error("EMPTY");
+        return { text: reply.trim(), online: true };
+      } catch {
+        const fb = offlineBrain(userText);
+        return { text: fb.text + `\n\n(इंटरनेट/API उपलब्ध नहीं — Offline Brain ने जवाब दिया।)`, action: fb.action };
+      }
+    }
+
+    // =========================================================================
+    // Chat Rendering
+    // =========================================================================
+    function formatRichText(text) {
+      return esc(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br/>");
+    }
+
+    function renderMessages() {
+      const box = document.getElementById("chatMessages");
+      box.innerHTML = state.messages.map(m => {
+        if (m.role === "user") {
+          return `
+            <div class="flex justify-end msg-enter">
+              <div class="max-w-[85%] sm:max-w-[72%]">
+                <div class="bubble-user px-4 py-2.5 rounded-2xl rounded-br-sm text-sm leading-relaxed break-words">${formatRichText(m.text)}</div>
+                <div class="text-right text-xs text-[var(--muted-foreground)] mt-1 pr-1">${esc(m.time || "")}</div>
+              </div>
+            </div>`;
+        }
+        const actionBtn = m.action
+          ? `<button onclick="switchTab('${esc(m.action.tab)}')" class="mt-2.5 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] cursor-pointer">${esc(m.action.label)}</button>`
+          : "";
+        return `
+          <div class="flex items-start gap-2.5 msg-enter">
+            <img src="${AISHA_AVATAR_SRC}" class="w-8 h-8 rounded-full object-cover object-top shrink-0 border border-[var(--border)] mt-0.5" alt="Aisha" />
+            <div class="min-w-0 max-w-[88%] sm:max-w-[76%]">
+              <div class="bubble-aisha px-4 py-2.5 rounded-2xl rounded-tl-sm text-sm leading-relaxed break-words">
+                <div>${formatRichText(m.text)}</div>
+                ${actionBtn}
+              </div>
+              <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)] mt-1 pl-1">
+                <span>${esc(m.time || "")}${m.online ? " • Online" : ""}</span>
+                <button onclick="speakMsgById('${esc(m.id)}')" class="hover:text-[var(--foreground)] cursor-pointer">🔊 सुनें</button>
+                <button onclick="copyMsgById('${esc(m.id)}')" class="hover:text-[var(--foreground)] cursor-pointer">📋 कॉपी</button>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+      scrollChatBottom();
+    }
+
+    function scrollChatBottom() {
+      const box = document.getElementById("chatMessages");
+      if (box) setTimeout(() => { box.scrollTop = box.scrollHeight; }, 30);
+    }
+    function speakMsgById(id) { const m = state.messages.find(x => x.id === id); if (m) speakText(m.text, true); }
+    function copyMsgById(id) { const m = state.messages.find(x => x.id === id); if (m) navigator.clipboard?.writeText(m.text).then(() => showToast("कॉपी हो गया! 📋")); }
+    function handleChatKey(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSendChat(); } }
+    function sendQuickPrompt(text) { document.getElementById("chatInput").value = text; handleSendChat(); }
+
+    async function handleSendChat() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      input.style.height = "auto";
+      state.messages.push({ id: uid(), role: "user", text, time: nowLabel() });
+      saveState();
+      renderMessages();
+
+      const isAction = /(?:नोट\s*(?:लिखो|बनाओ)|note\s*(?:likho|banao|save)|save\s*note|रिमाइंडर|अलार्म|remind\s*me|खर्च|खर्चा|रुपये|₹|rs\.?|मतलब|meaning\s+of|शब्दकोश)/i.test(text);
+      const reply = (state.settings.brainMode === "online" && state.settings.apiKey && !isAction)
+        ? await askOnlineBrain(text)
+        : offlineBrain(text);
+
+      state.messages.push({ id: uid(), role: "aisha", text: reply.text, action: reply.action || null, online: Boolean(reply.online), time: nowLabel() });
+      saveState();
+      renderMessages();
+      speakText(reply.text, false);
+    }
+
+    function clearChat() {
+      state.messages = [{ id: uid(), role: "aisha", text: `चैट साफ़ हो गई ${owner()}। 🌸 बताइए आगे क्या बात करें?`, time: nowLabel() }];
+      saveState();
+      renderMessages();
+    }
+
+    // =========================================================================
+    // Notes Manager
+    // =========================================================================
+    function setNoteFilter(cat) {
+      noteFilter = cat;
+      document.querySelectorAll(".nf-btn").forEach(b => {
+        const a = b.dataset.nf === cat;
+        b.classList.toggle("btn-aisha", a);
+        b.classList.toggle("bg-[var(--card)]", !a);
+      });
+      renderNotes();
+    }
+    function saveNote() {
+      const titleEl = document.getElementById("noteTitle");
+      const contentEl = document.getElementById("noteContent");
+      const catEl = document.getElementById("noteCategory");
+      const content = contentEl.value.trim();
+      const title = titleEl.value.trim() || (content.length > 32 ? content.slice(0, 32) + "..." : content);
+      if (!content && !title) { showToast("कृपया नोट में कुछ लिखें।"); return; }
+      if (editingNoteId) {
+        const idx = state.notes.findIndex(n => n.id === editingNoteId);
+        if (idx >= 0) state.notes[idx] = { ...state.notes[idx], title, content, category: catEl.value };
+        cancelNoteEdit();
+        showToast("नोट अपडेट हुआ! ✅");
+      } else {
+        state.notes.unshift({ id: uid(), title, content, category: catEl.value, pinned: false, createdAt: Date.now() });
+        titleEl.value = ""; contentEl.value = "";
+        showToast("नोट सेव हुआ! 📝");
+      }
+      saveState(); renderNotes();
+    }
+    function editNote(id) {
+      const n = state.notes.find(x => x.id === id);
+      if (!n) return;
+      editingNoteId = id;
+      document.getElementById("noteTitle").value = n.title;
+      document.getElementById("noteContent").value = n.content;
+      document.getElementById("noteCategory").value = n.category;
+      document.getElementById("saveNoteBtn").textContent = "अपडेट करें";
+      document.getElementById("cancelNoteEditBtn").classList.remove("hidden");
+    }
+    function cancelNoteEdit() {
+      editingNoteId = null;
+      document.getElementById("noteTitle").value = "";
+      document.getElementById("noteContent").value = "";
+      document.getElementById("saveNoteBtn").textContent = "नोट सेव करें";
+      document.getElementById("cancelNoteEditBtn").classList.add("hidden");
+    }
+    function togglePinNote(id) { const n = state.notes.find(x => x.id === id); if (n) { n.pinned = !n.pinned; saveState(); renderNotes(); } }
+    function deleteNote(id) { state.notes = state.notes.filter(x => x.id !== id); saveState(); renderNotes(); }
+    function readNoteAloud(id) { const n = state.notes.find(x => x.id === id); if (n) speakText(`${owner()}, आपका नोट: ${n.title}। ${n.content}`, true); }
+    function renderNotes() {
+      const q = (document.getElementById("noteSearch").value || "").trim().toLowerCase();
+      const filtered = state.notes
+        .filter(n => noteFilter === "सभी" || n.category === noteFilter)
+        .filter(n => !q || n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q))
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.createdAt - a.createdAt);
+      const box = document.getElementById("notesList");
+      if (!filtered.length) {
+        box.innerHTML = `<div class="sm:col-span-2 p-8 rounded-2xl border border-dashed border-[var(--border)] text-center text-xs text-[var(--muted-foreground)]">यहाँ कोई नोट नहीं मिला।</div>`;
+        return;
+      }
+      box.innerHTML = filtered.map(n => `
+        <article class="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex flex-col gap-2">
+          <div class="flex items-start justify-between gap-2">
+            <h4 class="font-semibold text-sm break-words">${n.pinned ? "📌 " : ""}${esc(n.title)}</h4>
+            <span class="shrink-0 text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--card-border)]">${esc(n.category)}</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed flex-1 whitespace-pre-wrap break-words">${esc(n.content)}</p>
+          <div class="pt-2 border-t border-[var(--card-border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span>${new Date(n.createdAt).toLocaleDateString("hi-IN", { day: "numeric", month: "short" })}</span>
+            <div class="flex items-center gap-2.5">
+              <button onclick="readNoteAloud('${esc(n.id)}')" class="cursor-pointer">🔊</button>
+              <button onclick="togglePinNote('${esc(n.id)}')" class="cursor-pointer">📌</button>
+              <button onclick="editNote('${esc(n.id)}')" class="cursor-pointer">✏️</button>
+              <button onclick="deleteNote('${esc(n.id)}')" class="cursor-pointer">🗑️</button>
+            </div>
+          </div>
+        </article>`).join("");
+    }
+
+    // =========================================================================
+    // Reminders & Alarms
+    // =========================================================================
+    function toLocalInputValue(date) {
+      const p = n => String(n).padStart(2, "0");
+      return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}T${p(date.getHours())}:${p(date.getMinutes())}`;
+    }
+    function quickReminder(mins, title) {
+      state.reminders.push({ id: uid(), title, timestamp: Date.now() + mins * 60000, repeat: "once", category: "स्वास्थ्य", done: false, notified: false });
+      saveState(); renderReminders(); showToast(`⏰ ${mins} मिनट का रिमाइंडर सेट!`);
+    }
+    function quickTomorrowMorning() {
+      const dt = new Date(); dt.setDate(dt.getDate() + 1); dt.setHours(7, 0, 0, 0);
+      state.reminders.push({ id: uid(), title: "सुबह की सैर और योग 🌅", timestamp: dt.getTime(), repeat: "daily", category: "स्वास्थ्य", done: false, notified: false });
+      saveState(); renderReminders(); showToast("कल सुबह 7:00 का रिमाइंडर सेट!");
+    }
+    function addReminder() {
+      const title = document.getElementById("remTitle").value.trim();
+      const dtVal = document.getElementById("remDateTime").value;
+      if (!title || !dtVal) { showToast("नाम और समय दोनों चुनें।"); return; }
+      state.reminders.push({ id: uid(), title, timestamp: new Date(dtVal).getTime(), repeat: document.getElementById("remRepeat").value, category: document.getElementById("remCategory").value, done: false, notified: false });
+      document.getElementById("remTitle").value = "";
+      saveState(); renderReminders(); showToast("रिमाइंडर सेट हो गया! ⏰");
+    }
+    function toggleReminderDone(id) { const r = state.reminders.find(x => x.id === id); if (r) { r.done = !r.done; saveState(); renderReminders(); } }
+    function deleteReminder(id) { state.reminders = state.reminders.filter(x => x.id !== id); saveState(); renderReminders(); }
+    function formatCountdown(ms) {
+      if (ms <= 0) return "समय पूरा हुआ";
+      const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      if (d > 0) return `${d} दि ${h} घं`; if (h > 0) return `${h} घं ${m} मि`; if (m > 0) return `${m} मि ${sec} से`; return `${sec} सेकंड`;
+    }
+    function renderReminders() {
+      const box = document.getElementById("remindersList");
+      const sorted = [...state.reminders].sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || a.timestamp - b.timestamp);
+      if (!sorted.length) { box.innerHTML = `<div class="p-8 rounded-2xl border border-dashed border-[var(--border)] text-center text-xs text-[var(--muted-foreground)]">कोई रिमाइंडर सेट नहीं है।</div>`; return; }
+      const now = Date.now();
+      box.innerHTML = sorted.map(r => {
+        const left = r.timestamp - now;
+        return `
+          <div class="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex items-center gap-3 ${r.done ? "opacity-60" : ""}">
+            <input type="checkbox" ${r.done ? "checked" : ""} onchange="toggleReminderDone('${esc(r.id)}')" class="w-4 h-4 accent-[var(--primary)] cursor-pointer shrink-0" />
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold ${r.done ? "line-through" : ""} break-words">${esc(r.title)} ${r.repeat === "daily" ? `<span class="text-xs px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--card-border)] font-normal">रोज़ाना</span>` : ""}</p>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${new Date(r.timestamp).toLocaleString("hi-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} • ${esc(r.category)}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${r.done ? `<span class="text-xs text-[var(--muted-foreground)]">पूरा</span>` : `<span class="rem-countdown text-xs px-2 py-0.5 rounded-full font-mono tabular-nums" data-ts="${r.timestamp}" style="background: ${left < 60000 ? "var(--aisha-rose-soft)" : "var(--background)"}; color: ${left < 60000 ? "#d96b7e" : "var(--foreground)"};">${formatCountdown(left)}</span>`}
+              <button onclick="deleteReminder('${esc(r.id)}')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">🗑️</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+    function checkAlarms() {
+      const now = Date.now();
+      document.querySelectorAll(".rem-countdown").forEach(el => { el.textContent = formatCountdown(Number(el.dataset.ts) - now); });
+      if (activeAlarmReminderId) return;
+      const due = state.reminders.find(r => !r.done && !r.notified && r.timestamp <= now);
+      if (due) {
+        due.notified = true; activeAlarmReminderId = due.id;
+        saveState(); renderReminders();
+        document.getElementById("alarmTitle").textContent = due.title;
+        document.getElementById("alarmSub").textContent = `${owner()}, समय हो गया है! (${due.category})`;
+        document.getElementById("alarmBanner").classList.remove("hidden");
+        playChime();
+        speakText(`${owner()}, आपका रिमाइंडर है: ${due.title}`, true);
+      }
+    }
+    function snoozeAlarm() {
+      const r = state.reminders.find(x => x.id === activeAlarmReminderId);
+      if (r) { r.timestamp = Date.now() + 5 * 60000; r.notified = false; }
+      activeAlarmReminderId = null; document.getElementById("alarmBanner").classList.add("hidden");
+      saveState(); renderReminders(); showToast("5 मिनट बाद फिर याद दिलाऊँगी!");
+    }
+    function dismissAlarm() {
+      const r = state.reminders.find(x => x.id === activeAlarmReminderId);
+      if (r) { if (r.repeat === "daily") { r.timestamp += 86400000; r.notified = false; } else r.done = true; }
+      activeAlarmReminderId = null; document.getElementById("alarmBanner").classList.add("hidden");
+      saveState(); renderReminders();
+    }
+
+    // =========================================================================
+    // Expense Tracker
+    // =========================================================================
+    function addExpense() {
+      const amount = Math.round(parseFloat(document.getElementById("expAmount").value));
+      const type = document.getElementById("expType").value;
+      const category = document.getElementById("expCategory").value;
+      const date = document.getElementById("expDate").value || todayISO();
+      const note = document.getElementById("expNote").value.trim() || (type === "income" ? "आय" : category);
+      if (!amount || amount <= 0) { showToast("कृपया सही राशि (₹) डालें।"); return; }
+      state.expenses.unshift({ id: uid(), amount, type, category, note, date, createdAt: Date.now() });
+      document.getElementById("expAmount").value = "";
+      document.getElementById("expNote").value = "";
+      saveState();
+      renderExpenses();
+      showToast(`${type === "income" ? "आय" : "खर्च"} सेव हुआ: ${fmtINR(amount)}`);
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState();
+      renderExpenses();
+    }
+
+    function renderExpenses() {
+      const td = todayISO();
+      const ym = td.slice(0, 7);
+      const todayExp = state.expenses.filter(e => e.type === "expense" && e.date === td).reduce((s, e) => s + Number(e.amount), 0);
+      const monthExp = state.expenses.filter(e => e.type === "expense" && (e.date || "").startsWith(ym)).reduce((s, e) => s + Number(e.amount), 0);
+      const monthInc = state.expenses.filter(e => e.type === "income" && (e.date || "").startsWith(ym)).reduce((s, e) => s + Number(e.amount), 0);
+      const bal = monthInc - monthExp;
+
+      document.getElementById("kpiTodayExp").textContent = fmtINR(todayExp);
+      document.getElementById("kpiMonthExp").textContent = fmtINR(monthExp);
+      document.getElementById("kpiMonthInc").textContent = fmtINR(monthInc);
+      const balEl = document.getElementById("kpiBalance");
+      balEl.textContent = fmtINR(bal);
+      balEl.style.color = bal >= 0 ? "var(--success)" : "var(--error)";
+
+      // Category spending chart
+      const catTotals = {};
+      state.expenses.filter(e => e.type === "expense" && (e.date || "").startsWith(ym)).forEach(e => {
+        catTotals[e.category] = (catTotals[e.category] || 0) + Number(e.amount);
+      });
+      const chartEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+      const chartBox = document.getElementById("expenseChart");
+      if (!chartEntries.length) {
+        chartBox.innerHTML = `<p class="text-[var(--muted-foreground)] py-4 text-center">इस महीने अभी कोई खर्च दर्ज नहीं है।</p>`;
+      } else {
+        const maxVal = chartEntries[0][1] || 1;
+        chartBox.innerHTML = chartEntries.map(([cat, amt]) => {
+          const pct = Math.max(6, Math.round((amt / maxVal) * 100));
+          return `
+            <div class="space-y-1">
+              <div class="flex justify-between"><span>${esc(cat)}</span><span class="font-mono tabular-nums font-semibold">${fmtINR(amt)}</span></div>
+              <div class="w-full h-2 rounded-full bg-[var(--background)] overflow-hidden border border-[var(--card-border)]">
+                <div class="h-full rounded-full" style="width:${pct}%; background: linear-gradient(90deg, #d96b7e, #e69b6c);"></div>
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      // Filtered List
+      const q = (document.getElementById("expSearch").value || "").trim().toLowerCase();
+      const fType = document.getElementById("expFilterType").value;
+      const list = state.expenses
+        .filter(e => fType === "all" || e.type === fType)
+        .filter(e => !q || (e.note || "").toLowerCase().includes(q) || (e.category || "").toLowerCase().includes(q))
+        .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
+
+      const box = document.getElementById("expensesList");
+      if (!list.length) {
+        box.innerHTML = `<div class="p-6 rounded-2xl border border-dashed border-[var(--border)] text-center text-xs text-[var(--muted-foreground)]">कोई प्रविष्टि नहीं मिली।</div>`;
+        return;
+      }
+      box.innerHTML = list.map(e => `
+        <div class="p-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex items-center gap-3">
+          <span class="text-lg shrink-0">${e.type === "income" ? "💵" : "💸"}</span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold truncate">${esc(e.note)}</p>
+            <p class="text-xs text-[var(--muted-foreground)]">${esc(e.category)} • ${esc(e.date)}</p>
+          </div>
+          <span class="font-mono font-bold text-sm tabular-nums shrink-0" style="color:${e.type === "income" ? "var(--success)" : "#d96b7e"};">${e.type === "income" ? "+" : "-"}${fmtINR(e.amount)}</span>
+          <button onclick="deleteExpense('${esc(e.id)}')" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer shrink-0">🗑️</button>
+        </div>`).join("");
+    }
+
+    function speakExpenseSummary() {
+      const td = todayISO();
+      const ym = td.slice(0, 7);
+      const todayExp = state.expenses.filter(e => e.type === "expense" && e.date === td).reduce((s, e) => s + Number(e.amount), 0);
+      const monthExp = state.expenses.filter(e => e.type === "expense" && (e.date || "").startsWith(ym)).reduce((s, e) => s + Number(e.amount), 0);
+      const monthInc = state.expenses.filter(e => e.type === "income" && (e.date || "").startsWith(ym)).reduce((s, e) => s + Number(e.amount), 0);
+      speakText(`${owner()}, आज का खर्च ${todayExp} रुपये है। इस महीने कुल खर्च ${monthExp} रुपये और आय ${monthInc} रुपये है। बचत ${monthInc - monthExp} रुपये है।`, true);
+    }
+
+    function exportExpensesCSV() {
+      const rows = [["Date", "Type", "Category", "Note", "Amount (INR)"]];
+      state.expenses.forEach(e => rows.push([e.date, e.type, e.category, `"${String(e.note || "").replace(/"/g, '""')}"`, e.amount]));
+      const blob = new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = "aisha_expenses.csv"; a.click();
+      URL.revokeObjectURL(url);
+      showToast("CSV डाउनलोड हो गई! ⬇️");
+    }
+
+    // =========================================================================
+    // Hindi ↔ English Dictionary
+    // =========================================================================
+    function setDictFilter(cat) {
+      dictFilter = cat;
+      document.querySelectorAll(".df-btn").forEach(b => {
+        const a = b.dataset.df === cat;
+        b.classList.toggle("btn-aisha", a);
+        b.classList.toggle("bg-[var(--card)]", !a);
+      });
+      renderDictionary();
+    }
+
+    function addCustomWord() {
+      const en = document.getElementById("dwEn").value.trim();
+      const hi = document.getElementById("dwHi").value.trim();
+      const pron = document.getElementById("dwPron").value.trim() || en;
+      const ex = document.getElementById("dwEx").value.trim() || "—";
+      if (!en || !hi) { showToast("English शब्द और हिंदी अर्थ दोनों लिखें।"); return; }
+      state.customWords.unshift({ id: uid(), en, hi, pron, pos: "Custom", cat: "मेरा शब्द", ex });
+      document.getElementById("dwEn").value = "";
+      document.getElementById("dwHi").value = "";
+      document.getElementById("dwPron").value = "";
+      document.getElementById("dwEx").value = "";
+      saveState();
+      renderDictionary();
+      showToast(`📚 "${en}" शब्दकोश में जुड़ गया!`);
+    }
+
+    function deleteCustomWord(id) {
+      state.customWords = state.customWords.filter(w => w.id !== id);
+      saveState();
+      renderDictionary();
+    }
+
+    function speakWord(en, hi) {
+      speakText(`${en}। हिंदी अर्थ: ${hi}`, true);
+    }
+
+    function renderDictionary() {
+      // Word of the Day (deterministic per day of year)
+      const now = new Date();
+      const dayIdx = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000) % BASE_DICTIONARY.length;
+      const wotd = BASE_DICTIONARY[dayIdx];
+      document.getElementById("wordOfDayCard").innerHTML = `
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-semibold" style="color:#d96b7e;">🌟 आज का शब्द (Word of the Day)</p>
+          <p class="text-lg font-bold mt-0.5">${esc(wotd.en)} <span class="text-sm font-normal text-[var(--muted-foreground)]">(${esc(wotd.pron)}) — ${esc(wotd.hi)}</span></p>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">${esc(wotd.ex)}</p>
+        </div>
+        <button onclick="speakWord('${esc(wotd.en)}','${esc(wotd.hi)}')" class="btn-aisha px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer shrink-0">🔊 सुनें</button>`;
+
+      const q = (document.getElementById("dictSearch").value || "").trim().toLowerCase();
+      const list = allDictionaryWords()
+        .filter(w => dictFilter === "सभी" || w.cat === dictFilter)
+        .filter(w => !q || w.en.toLowerCase().includes(q) || w.hi.toLowerCase().includes(q) || (w.pron || "").toLowerCase().includes(q) || (w.ex || "").toLowerCase().includes(q));
+
+      const box = document.getElementById("dictList");
+      if (!list.length) {
+        box.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 p-8 rounded-2xl border border-dashed border-[var(--border)] text-center text-xs text-[var(--muted-foreground)]">यह शब्द नहीं मिला — ऊपर '➕ नया शब्द जोड़ें' से सेव करें!</div>`;
+        return;
+      }
+      box.innerHTML = list.map(w => `
+        <article class="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex flex-col gap-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h4 class="font-bold text-sm truncate">${esc(w.en)}</h4>
+              <p class="text-xs text-[var(--muted-foreground)]">${esc(w.pron)} • ${esc(w.pos)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="speakWord('${esc(w.en)}','${esc(w.hi)}')" class="text-xs px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--card-border)] cursor-pointer" title="सुनें">🔊</button>
+              ${w.custom ? `<button onclick="deleteCustomWord('${esc(w.id)}')" class="text-xs text-[var(--muted-foreground)] cursor-pointer">🗑️</button>` : ""}
+            </div>
+          </div>
+          <p class="text-sm font-semibold" style="color:#d96b7e;">${esc(w.hi)}</p>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed flex-1">${esc(w.ex)}</p>
+        </article>`).join("");
+    }
+
+    // =========================================================================
+    // Personal Assistant: Planner, Calculator, Writer
+    // =========================================================================
+    function addTask() {
+      const inp = document.getElementById("taskInput");
+      const title = inp.value.trim();
+      if (!title) return;
+      state.tasks.unshift({ id: uid(), title, priority: document.getElementById("taskPriority").value, done: false });
+      inp.value = ""; saveState(); renderTasks();
+    }
+    function toggleTask(id) { const t = state.tasks.find(x => x.id === id); if (t) { t.done = !t.done; saveState(); renderTasks(); } }
+    function deleteTask(id) { state.tasks = state.tasks.filter(x => x.id !== id); saveState(); renderTasks(); }
+    function renderTasks() {
+      const total = state.tasks.length, done = state.tasks.filter(t => t.done).length, pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById("plannerProgressText").textContent = `${total} में से ${done} कार्य पूरे`;
+      document.getElementById("plannerPct").textContent = pct + "%";
+      document.getElementById("plannerBar").style.width = pct + "%";
+      const box = document.getElementById("tasksList");
+      box.innerHTML = total ? state.tasks.map(t => `
+        <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+          <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTask('${esc(t.id)}')" class="w-4 h-4 accent-[var(--primary)] cursor-pointer shrink-0" />
+          <span class="flex-1 min-w-0 text-sm ${t.done ? "line-through text-[var(--muted-foreground)]" : ""} break-words">${esc(t.title)}</span>
+          ${t.priority === "high" && !t.done ? `<span class="text-xs px-1.5 py-0.5 rounded shrink-0" style="background:var(--aisha-rose-soft);color:#d96b7e;">उच्च</span>` : ""}
+          <button onclick="deleteTask('${esc(t.id)}')" class="text-xs text-[var(--muted-foreground)] cursor-pointer shrink-0">✕</button>
+        </div>`).join("") : `<p class="text-xs text-[var(--muted-foreground)] py-4 text-center">आज का पहला कार्य जोड़ें 🌸</p>`;
+    }
+    function speakPlannerSummary() {
+      const p = state.tasks.filter(t => !t.done).map(t => t.title);
+      speakText(p.length ? `${owner()}, आज आपके ${p.length} काम बाकी हैं: ${p.slice(0, 4).join(", ")}` : `वाह ${owner()}! सारे काम पूरे हो गए।`, true);
+    }
+    function calcAppend(v) { document.getElementById("calcExpr").value += v; }
+    function calcBackspace() { const el = document.getElementById("calcExpr"); el.value = el.value.slice(0, -1); }
+    function calcClear() { document.getElementById("calcExpr").value = ""; document.getElementById("calcResult").textContent = "0"; }
+    function evalCalc() { const v = safeCalculate(document.getElementById("calcExpr").value); document.getElementById("calcResult").textContent = v === null ? "गलत हिसाब" : String(v); }
+    function applyPercent(pct, mode) {
+      const el = document.getElementById("calcExpr");
+      const base = safeCalculate(el.value || document.getElementById("calcResult").textContent);
+      if (base === null) return;
+      const r = Math.round((mode === "add" ? base * (1 + pct / 100) : base * (1 - pct / 100)) * 100) / 100;
+      el.value = `${base} ${mode === "add" ? "+" : "-"} ${pct}%`;
+      document.getElementById("calcResult").textContent = String(r);
+    }
+    function speakCalcResult() { speakText(`${owner()}, इसका जवाब है ${document.getElementById("calcResult").textContent}`, true); }
+    function generateWriting() {
+      const type = document.getElementById("writerType").value;
+      const subj = document.getElementById("writerSubject").value.trim();
+      const name = subj || "प्रिय मित्र";
+      const o = owner();
+      let out = "";
+      if (type === "goodmorning") out = `सुप्रभात ${subj ? name + " जी" : ""}! 🌅\nहर नया दिन नई उम्मीद और मुस्कान लेकर आता है। आपका आज का दिन खुशियों, सेहत और सफलता से भरा रहे। ❤️\n— ${o}`;
+      else if (type === "birthday") out = `${name} जी को जन्मदिन की हार्दिक शुभकामनाएँ! 🎂🎉\nईश्वर आपको उत्तम स्वास्थ्य और अपार खुशियाँ दे। 🌸\n— ${o}`;
+      else if (type === "leave") out = `सेवा में,\nश्रीमान प्रबंधक महोदय,\nविषय: ${subj || "एक दिन के अवकाश"} हेतु आवेदन।\nमहोदय, आवश्यक निजी कार्य के कारण मैं कल उपस्थित होने में असमर्थ हूँ। कृपया मुझे अवकाश प्रदान करें।\nसधन्यवाद,\n${o}`;
+      else if (type === "post") out = `✨ ${subj || "आज की सीख"} ✨\nबड़े सपनों की शुरुआत छोटे और सच्चे कदमों से होती है। खुद पर भरोसा रखें! 🌟\n#Motivation #${o.replace(/\s+/g, "")}`;
+      else if (type === "thankyou") out = `${name} जी, आपके सहयोग और स्नेह के लिए हृदय से बहुत-बहुत धन्यवाद! 🙏\n— सादर, ${o}`;
+      else out = `Subject: ${subj || "Quick Follow-up"}\n\nDear ${subj || "Sir/Madam"},\n\nI hope you are doing well. I am writing to kindly follow up regarding our recent discussion.\n\nWarm regards,\n${o}`;
+      document.getElementById("writerOutput").value = out;
+    }
+    function copyWriterOutput() { navigator.clipboard?.writeText(document.getElementById("writerOutput").value).then(() => showToast("मैसेज कॉपी हो गया! 📋")); }
+
+    // =========================================================================
+    // Settings & Backup
+    // =========================================================================
+    function syncSettingsUI() {
+      document.getElementById("setOwnerName").value = state.settings.ownerName;
+      document.getElementById("setTone").value = state.settings.tone;
+      document.getElementById("setLang").value = state.settings.lang;
+      document.getElementById("chatLangSelect").value = state.settings.lang;
+      document.getElementById("setPitch").value = state.settings.pitch;
+      document.getElementById("pitchVal").textContent = state.settings.pitch;
+      document.getElementById("setRate").value = state.settings.rate;
+      document.getElementById("rateVal").textContent = state.settings.rate;
+      document.getElementById("setAutoSpeak").checked = state.settings.autoSpeak;
+      document.getElementById("setApiKey").value = state.settings.apiKey || "";
+      document.querySelectorAll("input[name='brainMode']").forEach(r => { r.checked = r.value === state.settings.brainMode; });
+      document.getElementById("apiKeyWrap").classList.toggle("hidden", state.settings.brainMode !== "online");
+    }
+    function saveSettings() {
+      state.settings.ownerName = document.getElementById("setOwnerName").value.trim() || "अशोक जी";
+      state.settings.tone = document.getElementById("setTone").value;
+      state.settings.voiceURI = document.getElementById("setVoice").value;
+      state.settings.pitch = parseFloat(document.getElementById("setPitch").value) || 1.08;
+      state.settings.rate = parseFloat(document.getElementById("setRate").value) || 0.98;
+      state.settings.autoSpeak = document.getElementById("setAutoSpeak").checked;
+      const bm = document.querySelector("input[name='brainMode']:checked");
+      if (bm) state.settings.brainMode = bm.value;
+      state.settings.apiKey = document.getElementById("setApiKey").value.trim();
+      document.getElementById("apiKeyWrap").classList.toggle("hidden", state.settings.brainMode !== "online");
+      saveState(); refreshGreetingAndBrand();
+    }
+    function updateLang(val) {
+      state.settings.lang = val;
+      document.getElementById("setLang").value = val;
+      document.getElementById("chatLangSelect").value = val;
+      saveState();
+    }
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = "aisha_ai_v2_backup.json"; a.click();
+      URL.revokeObjectURL(url); showToast("बैकअप डाउनलोड हो गया! ⬇️");
+    }
+    function resetAllData() {
+      if (!confirm("क्या आप वाकई सारी चैट, नोट्स, रिमाइंडर, खर्च और शब्द रीसेट करना चाहते हैं?")) return;
+      localStorage.removeItem(STORE_KEY);
+      state = defaultState();
+      saveState(); syncSettingsUI(); refreshGreetingAndBrand();
+      renderMessages(); renderNotes(); renderReminders(); renderExpenses(); renderDictionary(); renderTasks();
+      showToast("सब कुछ नए सिरे से रीसेट हो गया।");
+    }
+
+    // =========================================================================
+    // Initialize
+    // =========================================================================
+    function init() {
+      document.querySelectorAll(".aisha-avatar-img").forEach(img => { img.src = AISHA_AVATAR_SRC; });
+      const fav = document.getElementById("appFavicon");
+      const touch = document.getElementById("appTouchIcon");
+      if (fav) fav.href = AISHA_AVATAR_SRC;
+      if (touch) touch.href = AISHA_AVATAR_SRC;
+      document.getElementById("remDateTime").value = toLocalInputValue(new Date(Date.now() + 30 * 60000));
+      document.getElementById("expDate").value = todayISO();
+
+      syncSettingsUI();
+      refreshGreetingAndBrand();
+      updateCounts();
+      renderMessages();
+      renderNotes();
+      renderReminders();
+      renderExpenses();
+      renderDictionary();
+      renderTasks();
+      generateWriting();
+
+      loadVoices();
+      if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = loadVoices;
+      registerSW();
+      setInterval(checkAlarms, 1000);
+      if (state.settings.wakeWord) setTimeout(startWakeWordLoop, 800);
+    }
+
+    init();
+  </script>
+</body>
+</html>
